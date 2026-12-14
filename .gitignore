@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.fdmdownload
+*.part
+*.crdownload
+*.zip
+data/pdm/
+data/cmapss/
+data/esc50/
+data/raf/
+data/rafdb/
+data/logs/*
+!reports/*.csv

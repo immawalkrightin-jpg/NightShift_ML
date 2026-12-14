@@ -1,0 +1,240 @@
+"""API and web page. Run: python -m uvicorn app:app --app-dir src"""
+import csv, json, logging, os, threading, time
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Literal
+import joblib
+import pandas as pd
+from fastapi import FastAPI, HTTPException
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+from features import SENSORS, ERRORS, COMPS, build_features
+from reason_codes import reasons
+
+ROOT = Path(__file__).resolve().parent.parent
+M = ROOT / "models"
+FRONT = ROOT / "frontend"
+read = lambda n: json.loads((M / n).read_text())
+model, explainer = joblib.load(M / "model.joblib"), joblib.load(M / "explainer.joblib")
+pipe = model.estimator.estimator
+MODEL_NAME = type(pipe.named_steps["clf"]).__name__
+schema, thresholds, meta = read("schema.json"), read("thresholds.json"), read("metadata.json")
+parts = joblib.load(M / "components.joblib") if (M / "components.joblib").exists() else {}
+LOG_FIELDS = ["timestamp_utc", "model_name", "machine_model", "age", "probability", "tier",
+              "top_driver", "top_component", "latency_ms", "warnings_count"]
+log_lock = threading.Lock()
+
+class Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+class Reading(Strict):
+    datetime: datetime
+    volt: float = Field(ge=0, le=500)
+    rotate: float = Field(ge=0, le=1500)
+    pressure: float = Field(ge=0, le=400)
+    vibration: float = Field(ge=0, le=200)
+
+class Request(Strict):
+    model: Literal["model1", "model2", "model3", "model4"]
+    age: int = Field(ge=0, le=50)
+    days_since_replacement: dict[Literal["comp1", "comp2", "comp3", "comp4"], float]
+    errors_last_24h: dict[Literal["error1", "error2", "error3", "error4", "error5"], int]
+    readings: list[Reading] = Field(min_length=24, max_length=24)
+
+    @model_validator(mode="after")
+    def check(self):
+        times = [r.datetime for r in self.readings]
+        if any(b - a != timedelta(hours=1) for a, b in zip(times, times[1:])):
+            raise ValueError("readings must be 24 consecutive hours")
+        if set(self.days_since_replacement) != set(COMPS) or set(self.errors_last_24h) != set(ERRORS):
+            raise ValueError("all 4 components and all 5 error codes are required")
+        if min(*self.days_since_replacement.values(), *self.errors_last_24h.values()) < 0:
+            raise ValueError("days and error counts cannot be negative")
+        if max(self.errors_last_24h.values()) > 24:
+            raise ValueError("error counts cannot exceed 24")
+        return self
+
+def to_features(r: Request):
+    tel = pd.DataFrame([x.model_dump() for x in r.readings]).assign(machineID=1)
+    tel["datetime"] = pd.to_datetime(tel["datetime"]).astype("datetime64[ns]")
+    last = tel["datetime"].iloc[-1]
+    errs = [(last, 1, e) for e, n in r.errors_last_24h.items() for _ in range(n)] + [(last, 0, "error1")]
+    maint = pd.DataFrame([(last - pd.Timedelta(days=d), 1, c) for c, d in r.days_since_replacement.items()],
+                         columns=["datetime", "machineID", "comp"])
+    maint["datetime"] = maint["datetime"].astype("datetime64[ns]")
+    errors = pd.DataFrame(errs, columns=["datetime", "machineID", "errorID"])
+    errors["datetime"] = errors["datetime"].astype("datetime64[ns]")
+    machines = pd.DataFrame([{"machineID": 1, "model": r.model, "age": r.age}])
+    table = build_features(dict(telemetry=tel, errors=errors, maint=maint, machines=machines))
+    return table[schema["features"]].tail(1)
+
+def log_inference(row):
+    path = Path(os.environ.get("INFERENCE_LOG", str(ROOT / "data" / "logs" / "inference_log.csv")))
+    try:
+        with log_lock:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            new = not path.exists() or path.stat().st_size == 0
+            with path.open("a", newline="", encoding="utf-8") as f:
+                writer = csv.DictWriter(f, fieldnames=LOG_FIELDS)
+                if new:
+                    writer.writeheader()
+                writer.writerow(row)
+    except OSError:
+        # a locked or read-only log must not fail the prediction
+        logging.exception("could not write the inference log")
+
+app = FastAPI(title="Machine failure early warning")
+app.mount("/vendor", StaticFiles(directory=FRONT / "vendor", check_dir=False), name="vendor")
+app.mount("/assets", StaticFiles(directory=FRONT / "assets", check_dir=False), name="assets")
+
+@app.exception_handler(RequestValidationError)
+def invalid(_, exc):
+    errs = exc.errors()
+    code = 400 if any(e["type"] == "json_invalid" for e in errs) else 422
+    details = [{"field": ".".join(str(p) for p in e["loc"][1:]), "message": e["msg"]} for e in errs]
+    return JSONResponse({"error": "validation_error", "details": details}, status_code=code)
+
+@app.get("/")
+def page():
+    shift = FRONT / "shift.html"
+    return FileResponse(shift if shift.exists() else FRONT / "index.html")
+
+@app.get("/lab")
+def lab():
+    return FileResponse(FRONT / "index.html")
+
+@app.get("/shift.css")
+def shift_styles():
+    return FileResponse(FRONT / "shift.css", media_type="text/css")
+
+@app.get("/shift.js")
+def shift_script():
+    return FileResponse(FRONT / "shift.js", media_type="text/javascript")
+
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    return Response(status_code=204)
+
+@app.get("/styles.css")
+def styles():
+    return FileResponse(FRONT / "styles.css", media_type="text/css")
+
+@app.get("/app.js")
+def script():
+    return FileResponse(FRONT / "app.js", media_type="text/javascript")
+
+@app.get("/machine.glb")
+def machine():
+    path = M / "simple_centrifugal_pump_model.glb"
+    if not path.exists():
+        raise HTTPException(404, "no 3D model yet")
+    return FileResponse(path, media_type="model/gltf-binary")
+
+@app.get("/health")
+def health():
+    return {"status": "ok", "model_loaded": True, "model_version": meta["version"], "component_models": bool(parts)}
+
+@app.get("/schema")
+def get_schema():
+    return {**schema, "thresholds": thresholds, "model_version": meta["version"]}
+
+@app.get("/presets")
+def presets():
+    return read("presets_by_model.json")
+
+@app.post("/predict")
+def predict(r: Request):
+    start = time.perf_counter()
+    X = to_features(r)
+    p = float(model.predict_proba(X)[0, 1])
+    Z = pipe.named_steps["prep"].transform(X)
+    sv = explainer.shap_values(Z)
+    sv = sv[1] if isinstance(sv, list) else sv
+    row = sv[0, :, 1] if sv.ndim == 3 else sv[0]
+    top = sorted(zip(Z.columns, row), key=lambda kv: -abs(kv[1]))[:6]
+    warnings = [f"{s} is outside the training range" for s in SENSORS
+                if any(not schema["ranges"][s][0] <= getattr(x, s) <= schema["ranges"][s][1] for x in r.readings)]
+    tier = "critical" if p >= thresholds["critical"] else "warning" if p >= thresholds["warn"] else "good"
+    scores = {c: float(m.predict_proba(X)[0, 1]) for c, m in parts.items()}
+    contributions = [{"feature": f, "value": float(Z[f].iloc[0]), "shap": float(v),
+                      "direction": "raises" if v > 0 else "lowers"} for f, v in top]
+    reason_list = reasons(Z.columns, row)
+    latency = round((time.perf_counter() - start) * 1000, 2)
+    log_inference({"timestamp_utc": datetime.now(timezone.utc).isoformat(), "model_name": MODEL_NAME,
+                   "machine_model": r.model, "age": r.age, "probability": p, "tier": tier,
+                   "top_driver": top[0][0], "top_component": max(scores, key=scores.get) if scores else "",
+                   "latency_ms": latency, "warnings_count": len(warnings)})
+    return {"failure_probability_24h": p, "tier": tier, "contributions": contributions,
+            "reasons": reason_list, "component_scores": scores, "warnings": warnings,
+            "thresholds": thresholds, "model_version": meta["version"], "latency_ms": latency}
+
+
+# ---- Night 2: plant simulator -------------------------------------------------
+from sim_engine import PlantSimulator
+
+pool_path = M / "pdm_replay_pool.json"
+sim = PlantSimulator(model, pipe, explainer, parts, schema, thresholds, pool_path) if pool_path.exists() else None
+
+class StepReq(Strict):
+    force: bool = False
+
+class ThrottleReq(Strict):
+    throttle_pct: Literal[100, 60, 25]
+
+class RerouteReq(Strict):
+    source_line: Literal["A", "B"] | None
+
+class ReplaceReq(Strict):
+    comp: Literal["comp1", "comp2", "comp3", "comp4"]
+
+class FreezeReq(Strict):
+    frozen: bool
+
+class InjectReq(Strict):
+    pump_id: str
+    comp: Literal["comp1", "comp2", "comp3", "comp4"]
+
+def _sim():
+    if sim is None:
+        raise HTTPException(503, "replay pool not built")
+    return sim
+
+def _call(fn, *args, **kwargs):
+    try:
+        return fn(*args, **kwargs)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+@app.get("/sim/state")
+def sim_state():
+    return _call(_sim().state)
+
+@app.post("/sim/step")
+def sim_step(req: StepReq = StepReq()):
+    return _call(_sim().step, force=req.force)
+
+@app.post("/sim/reset")
+def sim_reset():
+    return _call(_sim().reset)
+
+@app.post("/sim/throttle")
+def sim_throttle(req: ThrottleReq):
+    return _call(_sim().set_throttle, req.throttle_pct)
+
+@app.post("/sim/reroute")
+def sim_reroute(req: RerouteReq):
+    return _call(_sim().set_reroute, req.source_line)
+
+@app.post("/sim/machines/{pump_id}/replace")
+def sim_replace(pump_id: str, req: ReplaceReq):
+    return _call(_sim().start_replace, pump_id, req.comp)
+
+@app.post("/sim/freeze")
+def sim_freeze(req: FreezeReq):
+    return _call(_sim().set_freeze, req.frozen)
+
+@app.post("/sim/inject")
+def sim_inject(req: InjectReq):
+    return _call(_sim().inject_fault, req.pump_id, req.comp)

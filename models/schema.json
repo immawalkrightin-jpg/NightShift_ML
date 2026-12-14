@@ -1,0 +1,85 @@
+{
+  "features": [
+    "volt",
+    "rotate",
+    "pressure",
+    "vibration",
+    "volt_mean_3h",
+    "rotate_mean_3h",
+    "pressure_mean_3h",
+    "vibration_mean_3h",
+    "volt_std_3h",
+    "rotate_std_3h",
+    "pressure_std_3h",
+    "vibration_std_3h",
+    "volt_mean_24h",
+    "rotate_mean_24h",
+    "pressure_mean_24h",
+    "vibration_mean_24h",
+    "volt_std_24h",
+    "rotate_std_24h",
+    "pressure_std_24h",
+    "vibration_std_24h",
+    "error1",
+    "error2",
+    "error3",
+    "error4",
+    "error5",
+    "days_since_comp1",
+    "days_since_comp2",
+    "days_since_comp3",
+    "days_since_comp4",
+    "model",
+    "age"
+  ],
+  "models": [
+    "model1",
+    "model2",
+    "model3",
+    "model4"
+  ],
+  "ranges": {
+    "volt": [
+      97.333603782359,
+      250.870453189317
+    ],
+    "rotate": [
+      167.099105484222,
+      681.038501302926
+    ],
+    "pressure": [
+      51.2540430372822,
+      185.951997730866
+    ],
+    "vibration": [
+      14.877053998383,
+      76.7910723016723
+    ]
+  },
+  "age": [
+    0,
+    20
+  ],
+  "stats": {
+    "volt": {
+      "mean": 170.8073130348154,
+      "std": 15.510596173659586,
+      "unit": "V"
+    },
+    "rotate": {
+      "mean": 446.5790753074561,
+      "std": 52.6465214144164,
+      "unit": "RPM"
+    },
+    "pressure": {
+      "mean": 100.81066750281323,
+      "std": 11.013277858606486,
+      "unit": "bar"
+    },
+    "vibration": {
+      "mean": 40.3925135837133,
+      "std": 5.365312279279404,
+      "unit": "mm/s"
+    }
+  }
+}

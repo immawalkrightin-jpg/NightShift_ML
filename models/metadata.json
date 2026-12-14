@@ -1,0 +1,54 @@
+{
+  "version": "2.0.0",
+  "calibration": "sigmoid",
+  "params": {
+    "reg_lambda": 5,
+    "num_leaves": 31,
+    "n_estimators": 300,
+    "min_child_samples": 50,
+    "learning_rate": 0.05
+  },
+  "test_row_metrics": {
+    "accuracy": 0.9996894409937889,
+    "precision": 0.9877913429522752,
+    "recall": 0.9955257270693513,
+    "f1": 0.9916434540389972,
+    "roc_auc": 0.9999698449520875,
+    "pr_auc": 0.998451926761877,
+    "brier": 0.00038782252673819073
+  },
+  "test_event_metrics": {
+    "events": 111,
+    "event_recall": 1.0,
+    "median_lead_h": 24.0,
+    "false_episodes": 3,
+    "false_per_machine_month": 0.015199999999999998
+  },
+  "versions": {
+    "scikit-learn": "1.9.1",
+    "lightgbm": "4.7.0",
+    "shap": "0.54.1"
+  },
+  "component_test_metrics": {
+    "comp1": {
+      "pr_auc": 0.976242663088844,
+      "brier": 0.00020455675426575825,
+      "val_pr_auc": 1.0
+    },
+    "comp2": {
+      "pr_auc": 1.0,
+      "brier": 3.832911367388048e-07,
+      "val_pr_auc": 1.0
+    },
+    "comp3": {
+      "pr_auc": 1.0,
+      "brier": 3.3165909788380686e-06,
+      "val_pr_auc": 1.0
+    },
+    "comp4": {
+      "pr_auc": 0.9993523572448664,
+      "brier": 3.8561511716105496e-05,
+      "val_pr_auc": 0.9956413780744405
+    }
+  }
+}

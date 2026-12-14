@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NightShift Control: Maintenance Terminal</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2310263f'/%3E%3Cpath d='M20 5a11 11 0 1 0 7 19A9 9 0 0 1 20 5z' fill='%23e8c872'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/shift.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="tb-left">
+    <h1 class="tb-title">NightShift Control: Maintenance Terminal</h1>
+    <a href="/lab" class="nav-link">Manual Lab</a>
+  </div>
+  <div class="tb-vitals">
+    <div class="vital vital-clock"><span id="clock">00:00 / 06:00</span><span id="tick-badge" class="badge">Tick 0/36</span></div>
+    <div class="vital vital-temp">
+      <span class="vlabel">Room Temp</span><span id="temp-val">22.0 C</span>
+      <div class="bar-mini"><div id="temp-bar" class="bar-fill"></div></div>
+    </div>
+    <div class="vital"><span class="vlabel">Cooling</span><span id="cool-val">100%</span></div>
+    <div class="vital"><span class="vlabel">Production</span><span id="prod-val">0</span></div>
+    <div class="vital"><span class="vlabel">Counterfactual</span><span id="saved-val">Net saved: $0</span></div>
+  </div>
+  <div class="tb-right">
+    <button id="btn-play" type="button">Start Shift</button>
+    <button id="btn-step" type="button">Step +1h</button>
+    <button id="btn-freeze" type="button">Diagnostic Hold</button>
+    <button id="btn-reset" type="button">Reset</button>
+  </div>
+</header>
+
+<main class="workspace">
+  <aside class="control-rail">
+    <section class="rail-group" id="throttle-group">
+      <h2>Operations Throttle</h2>
+      <div class="btn-row">
+        <button type="button" class="throttle-btn" data-throttle="100">100% Full</button>
+        <button type="button" class="throttle-btn" data-throttle="60">60% Reduced</button>
+        <button type="button" class="throttle-btn" data-throttle="25">25% Lay Down</button>
+      </div>
+    </section>
+    <section class="rail-group" id="reroute-group">
+      <h2>Pipeline Reroute</h2>
+      <button type="button" id="btn-reroute-toggle">Reroute Pipeline</button>
+      <div id="reroute-panel" hidden>
+        <button type="button" data-reroute="A">Divert Line A -&gt; B (2x load)</button>
+        <button type="button" data-reroute="B">Divert Line B -&gt; A (2x load)</button>
+        <button type="button" data-reroute="">Restore Normal Flow</button>
+        <p id="reroute-status" class="note">Rerouting doubles load on the receiving line.</p>
+      </div>
+    </section>
+    <section class="rail-group">
+      <h2>Alert Queue</h2>
+      <ul id="alert-list" class="compact-list"></ul>
+    </section>
+    <section class="rail-group">
+      <h2>Shift Event Log</h2>
+      <ol id="event-log" class="compact-list"></ol>
+    </section>
+  </aside>
+
+  <section class="stage">
+    <div id="map-view">
+      <div class="stage-head">
+        <h2>3D Digitalized Coolant Wireframe Map</h2>
+        <span class="hint">Click a flagged pump node to open its retro blueprint dossier.</span>
+        <div id="reroute-banner" class="banner" hidden></div>
+      </div>
+      <div class="canvas-wrap">
+        <div id="wireframe-canvas"></div>
+        <div id="map-nodes"></div>
+      </div>
+      <div id="baseline-strip" class="baseline-strip"></div>
+    </div>
+
+    <div id="blueprint-view" hidden>
+      <header class="bp-titleblock">
+        <h2 id="bp-title">PUMP-A1</h2>
+        <div id="bp-meta" class="bp-meta"></div>
+        <button type="button" id="bp-close">Back to Wireframe Map</button>
+      </header>
+      <div class="bp-body">
+        <div class="bp-col bp-left">
+          <div id="bp-3d" class="bp-viewport"><p id="bp-3d-msg" class="note"></p></div>
+          <div id="bp-chips" class="chips"></div>
+          <div id="bp-failure-doc" class="bp-doc"></div>
+          <div class="bp-replace">
+            <h3>Timed Replace</h3>
+            <select id="bp-comp-select" aria-label="Component to replace"></select>
+            <button type="button" id="btn-replace">Replace Component</button>
+            <p id="bp-replace-status" class="note"></p>
+          </div>
+          <details id="ta-inject-box">
+            <summary>Diagnostics: Fault Injection</summary>
+            <select id="inject-comp" aria-label="Component to fault"></select>
+            <button type="button" id="btn-inject">Inject Fault</button>
+          </details>
+        </div>
+        <div class="bp-col bp-right">
+          <svg id="bp-gauge" viewBox="0 0 200 120" role="img" aria-label="Risk gauge">
+            <path class="gauge-track" d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke-width="12"></path>
+            <path id="bp-arc" d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke-width="12" pathLength="100" stroke-dasharray="0 100"></path>
+            <g id="bp-ticks"></g>
+            <text id="bp-pct" x="100" y="95" text-anchor="middle">0%</text>
+          </svg>
+          <span id="bp-tier-badge" class="badge">OK</span>
+          <div id="bp-warnings" class="warn-box" hidden></div>
+          <div id="bp-trends" class="trends"></div>
+          <ul id="bp-reasons" class="reasons"></ul>
+          <div id="bp-bars" class="shap-bars"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="debrief-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="debrief-title" hidden>
+  <div class="modal-card">
+    <h2 id="debrief-title">06:00 AM: Shift Survived</h2>
+    <dl id="debrief-stats" class="stats-grid"></dl>
+    <div class="btn-row">
+      <button type="button" id="btn-debrief-reset">Start New Shift</button>
+      <button type="button" id="btn-debrief-close">Inspect Final State</button>
+    </div>
+  </div>
+</div>
+
+<div id="error-bar" class="toast" role="alert" hidden></div>
+
+<script src="/vendor/three.min.js"></script>
+<script src="/vendor/GLTFLoader.js"></script>
+<script src="/shift.js"></script>
+</body>
+</html>

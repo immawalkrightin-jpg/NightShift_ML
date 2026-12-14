@@ -1,0 +1,29 @@
+{
+  "version": "1.0.0",
+  "dataset": "NASA C-MAPSS FD001",
+  "best_params": {
+    "num_leaves": 15,
+    "learning_rate": 0.03,
+    "reg_lambda": 1.0
+  },
+  "cv_best_rmse": 14.662888513935144,
+  "test_metrics": {
+    "test_rmse": 16.30162973983282,
+    "test_mae": 12.228993104621802,
+    "test_r2": 0.846112797298301,
+    "test_nasa_score": 449.95652476599975,
+    "test_rmse_capped": 15.174785931406559
+  },
+  "test_rmse_ci95": [
+    13.93753962943777,
+    18.803844532333358
+  ],
+  "test_mae_ci95": [
+    10.259227623106474,
+    14.667565253904064
+  ],
+  "latency_p95_ms": 6.793440000728879,
+  "feature_count": 73,
+  "train_engines": 100,
+  "test_engines": 100
+}

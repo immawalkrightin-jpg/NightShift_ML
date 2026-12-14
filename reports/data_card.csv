@@ -1,0 +1,6 @@
+table,rows,columns,start,end,machines,sha256
+telemetry,876100,"datetime, machineID, volt, rotate, pressure, vibration",2015-01-01 06:00:00,2016-01-01 06:00:00,100,d957f3c45bb83416b716600da8cffd72f4b6961db89867d9696ad19f7cb1bd4e
+errors,3919,"datetime, machineID, errorID",2015-01-01 06:00:00,2016-01-01 05:00:00,100,9c2a2a010ad77227e2bb0c94e7971bca78810790ddd1f28a8bee4f12c2f62370
+maint,3286,"datetime, machineID, comp",2014-06-01 06:00:00,2016-01-01 06:00:00,100,481ed4e155f609e6ca6130754d2c035453093902a507cce5b3f3e235995f1db6
+failures,761,"datetime, machineID, failure",2015-01-02 03:00:00,2015-12-31 06:00:00,98,0c6c31a4fd52ef2df95ad7c44e8b0c8c32917bcef29ba5a1ba3ba45531ded3b7
+machines,100,"machineID, model, age",,,100,5e8e1571c4999bf88abb7cae3925964c218d946fe851a9a100bb3d19330652bc
