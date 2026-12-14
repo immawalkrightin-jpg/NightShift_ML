@@ -113,6 +113,10 @@ def shift_styles():
 def shift_script():
     return FileResponse(FRONT / "shift.js", media_type="text/javascript")
 
+@app.get("/map3d.js")
+def map3d_script():
+    return FileResponse(FRONT / "map3d.js", media_type="text/javascript")
+
 @app.get("/favicon.ico", include_in_schema=False)
 def favicon():
     return Response(status_code=204)
@@ -238,3 +242,38 @@ def sim_freeze(req: FreezeReq):
 @app.post("/sim/inject")
 def sim_inject(req: InjectReq):
     return _call(_sim().inject_fault, req.pump_id, req.comp)
+
+
+# ---- Night 3: turbine ventilation ----------------------------------------------
+@app.get("/turbine.glb")
+def turbine_model():
+    path = M / "turbine_dynamo.glb"
+    if not path.exists():
+        raise HTTPException(404, "no turbine 3D model yet")
+    return FileResponse(path, media_type="model/gltf-binary")
+
+@app.get("/pizzaria.glb")
+def pizzaria_model():
+    path = M / "fnaf_pizzaria.glb"
+    if not path.exists():
+        raise HTTPException(404, "no pizzaria 3D model yet")
+    return FileResponse(path, media_type="model/gltf-binary")
+
+@app.get("/cmapss/schema")
+def cmapss_schema():
+    path = M / "cmapss" / "schema.json"
+    if not path.exists():
+        raise HTTPException(503, "cmapss model not trained")
+    return json.loads(path.read_text())
+
+@app.post("/sim/air-reroute")
+def sim_air_reroute(req: RerouteReq):
+    return _call(_sim().set_air_reroute, req.source_line)
+
+@app.post("/sim/turbines/{turbine_id}/overhaul")
+def sim_turbine_overhaul(turbine_id: str):
+    return _call(_sim().start_turbine_overhaul, turbine_id)
+
+@app.post("/sim/turbines/{turbine_id}/inject")
+def sim_turbine_inject(turbine_id: str):
+    return _call(_sim().inject_turbine_fault, turbine_id)

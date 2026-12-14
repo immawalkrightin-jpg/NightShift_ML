@@ -6,22 +6,20 @@ Built one submittable Night at a time: every Night has to make it to 6 AM with p
 
 ---
 
-## 1. Current Checkpoint (`v2.5`: Night 1 + Night 2 Live, Night 3A Backend Trained)
+## 1. Current Checkpoint (`v3.0`: Night 1 + Night 2 + Night 3 Live at 6 AM)
 
 ### Live in the Browser Right Now
 - **Maintenance Shift Terminal (`/`):**
-  - 36-tick night shift (`00:00` to `06:00`) over 4 real held-out Nov-Dec 2015 PdM coolant pumps on two parallel loops (`Line A`: `PUMP-A1`, `PUMP-A2`; `Line B`: `PUMP-B1`, `PUMP-B2`) from `models/pdm_replay_pool.json` (`101 KB`).
-  - **3D Wireframe Map + On-Demand Retro CAD Blueprint:** Flagged pumps ping on the wireframe map without auto-popping. Clicking a node opens a Prussian CAD blueprint dossier with specs, failure documentation, SHAP drivers, 24h normal-band sparklines, and **only that single pump's GLB** (`models/simple_centrifugal_pump_model.glb`), disposed on close to keep GPU VRAM light.
-  - **Replace vs. Pipeline Reroute:**
-    - **Timed Replace:** Takes the pump offline (`4` ticks planned, `$400`; `6` ticks emergency, `$1,500`). Lower cooling drives **Room Temperature** toward `60 C` thermal overload unless you throttle operations (`100%`, `60%`, `25% Lay Down`) or reroute. Swapping the right component splices onto a real Nov-Dec healthy baseline (`counterfactual_branched = True`) and drops ML risk below `1%` while tracking ghost baseline savings. Swapping the wrong part logs `wrong_part` and lets the real fault keep climbing.
-    - **Contextual Reroute:** Stays tucked away until you click **Reroute Pipeline**. Diverts flow onto the parallel line to hold cooling up while doubling load (`2.0x`) on the backup pumps and injecting physical strain (`+22 bar`, `+14 V`, `+7.5 mm/s`, `-55 RPM`, plus `error4`/`error5` after 4 ticks) straight into their live LightGBM inputs.
-  - **Diagnostic Hold & Fault Injection:** Pause the shift clock on demand to inspect SHAP, counterfactual baselines, or trigger synthetic fault injections cleanly.
+  - 36-tick night shift (`00:00` to `06:00`) juggling two coupled ML survival systems inside the restaurant:
+    - **Coolant Pumps -> Room Temperature (`Microsoft PdM`):** 4 held-out Nov-Dec 2015 pumps on two parallel loops (`Line A`: `PUMP-A1`, `PUMP-A2`; `Line B`: `PUMP-B1`, `PUMP-B2`) from `models/pdm_replay_pool.json` (`101 KB`).
+    - **Ventilation Turbines -> Oxygen (`NASA C-MAPSS FD001`):** 2 held-out unseen turbofan engines (`TURB-1`, `TURB-2`) from `models/cmapss/cmapss_replay_pool.json` (`67 KB`) driving Airflow (`ventilation_pct`), Oxygen (`oxygen_pct`, warning `<= 65%` with progressive `#hypoxia-veil`, `hypoxia_blackout <= 20%`), and Remaining Useful Life (`RUL` cycles).
+  - **3D Restaurant Wireframe Pipeline Map (`frontend/map3d.js`):** Renders the real pizzeria shell (`models/fnaf_pizzaria.glb`, filtered to 22 `world_geometry_*` meshes = `8,500` tris with textures stripped) carrying continuous Coolant and Air pipelines with shared-`EdgesGeometry` wireframes of the real Pump (`simple_centrifugal_pump_model.glb`) and Turbine (`turbine_dynamo.glb`) GLBs mounted inline. Flagged machines ping on the map without auto-popping.
+  - **Camera Zoom-In + Classic Dark-Blue CAD Blueprint:** Clicking any wireframe machine, callout pin, or left-rail alert smoothly zooms the 3D camera onto that unit and opens the dark-blue drafting-grid blueprint inspector (`#072052`, 24px/96px square grid) showing specs, failure docs, SHAP drivers, normal-band sparklines, and **only that single machine's GLB**, disposed on close to protect 4 GB GPU VRAM.
+  - **Replace / Overhaul vs. Glowing Pipeline Reroute:**
+    - **Timed Replace (Pumps) & Timed Overhaul (Turbines):** Takes the unit offline (`4`/`6` ticks for pumps at `$400`/`$1,500`; `5`/`7` ticks for turbines at `$600`/`$2,000`). Lower cooling or airflow pushes Room Temp toward `60 C` or Oxygen toward `20%` unless you throttle operations (`100%`, `60%`, `25% Lay Down`) or reroute. Fixing the right pump component or overhauling a turbine splices onto a real healthy baseline (`counterfactual_branched = True`), drops risk / restores RUL, and tracks ghost baseline savings. Swapping the wrong pump part logs `wrong_part` and leaves the fault climbing.
+    - **Contextual Coolant & Air Reroutes:** Tucked inside **Reroute Pipeline** until opened. Diverting Coolant (`Line A`/`B`) or Air (`Duct A`/`B`) lights up the rerouted 3D pipeline with glowing flow beads while doubling load (`2.0x`) and feeding real physical strain / accelerated wear straight into the backup machine's live LightGBM model.
+  - **Diagnostic Hold & Fault Injection:** Pause the shift clock on demand to inspect SHAP, counterfactual baselines, or inject pump/turbine faults cleanly.
 - **Manual Single-Machine Lab (`/lab`):** Standalone PdM diagnostic page with Sep-Oct recorded presets, CSV editing, synthetic fault generator, live ramp, and 3D pump inspection.
-
-### Already Trained & Wired on Backend (Queued for Night 3A Routes + Night 3B UI)
-- **NASA C-MAPSS `FD001` Turbine RUL Regressor (`src/cmapss_features.py`, `src/train_cmapss.py`, `src/turbine_sim.py`):**
-  - Trained and verified (`models/cmapss/`), hooked into `PlantSimulator` (`src/sim_engine.py`) with 2 held-out test engines (`TURB-1`, `TURB-2`), Oxygen (`oxygen_pct`, `hypoxia_blackout <= 20%`), Air Duct Reroute (`2.0x` cycle degradation), and timed turbine overhauls.
-  - 3D assets already staged in `models/`: `simple_centrifugal_pump_model.glb` (`0.61 MB`), `turbine_dynamo.glb` (`6.51 MB`, `7,124` tris), and `fnaf_pizzaria.glb` (`17.5 MB`, `22` `world_geometry_*` meshes = `8,500` tris for the upcoming restaurant wireframe shell).
 
 ### Gate 0 Pivot Note (`archive_250k/`)
 The first 250k-row CSV failed Gate 0 (`archive_250k/signal_check_250k.py`): real labels scored no better than shuffled labels, `Failure_Flag` disagreed with `Failure_Type`, and `Power_kW` broke physics. We kept that folder as proof of why we pivoted to the 5-table Microsoft PdM dataset (`data/pdm/`) and added NASA C-MAPSS (`data/cmapss/`).
@@ -92,15 +90,15 @@ NightShift_ML/
     turbine_sim.py       Ventilation turbine + Oxygen subsystem (TURB-1, TURB-2)
     sim_engine.py        PlantSimulator (Room Temp, Oxygen, reroutes, counterfactuals)
     reason_codes.py      Groups PdM SHAP log-odds into operator messages
-    app.py               FastAPI server (/, /lab, /predict, /sim/*)
+    app.py               FastAPI server (/, /lab, /predict, /sim/*, /cmapss/schema, GLBs)
   frontend/
-    shift.html, shift.css, shift.js    Maintenance Shift Terminal (/)
-    index.html, styles.css, app.js     Manual Single-Machine Lab (/lab)
-    assets/manifest.json               GLB manifest (zero code-generated 3D models)
-    vendor/                            Local Three.js r128 + GLTFLoader (100% offline)
+    shift.html, shift.css, shift.js, map3d.js   Maintenance Shift Terminal + 3D map/CAD (/)
+    index.html, styles.css, app.js              Manual Single-Machine Lab (/lab)
+    assets/manifest.json                        GLB manifest (zero code-generated 3D models)
+    vendor/                                     Local Three.js r128 + GLTFLoader (100% offline)
   models/                Exported PdM + C-MAPSS joblib models, replay pools, GLB assets
   reports/               CSVs, figures/, model_card.md
-  tests/                 test_features.py, test_api.py, test_sim.py (32 passing)
+  tests/                 test_features.py, test_api.py, test_sim.py, test_cmapss.py (41 passing)
   archive_250k/          Failed first dataset Gate 0 evidence
 ```
 
@@ -122,7 +120,7 @@ Set-Location ..
 .venv\Scripts\python.exe src\build_replay_pool.py
 .venv\Scripts\python.exe src\train_cmapss.py
 
-# 3. Run automated checks (32/32 passing)
+# 3. Run automated checks (41/41 passing)
 .venv\Scripts\python.exe -m pytest -v
 
 # 4. Launch locally (works 100% offline)
@@ -140,7 +138,7 @@ Set-Location ..
 |---|---|---|
 | **Night 1 (`v1.0`)** | Clean PdM pipeline, calibrated `comp1`-`comp4`, offline SCADA `/lab`, leakage & parity tests, `inference_log.csv` | **Done (22/22 green)** |
 | **Night 2 (`v2.0`)** | 3D wireframe coolant map, on-demand CAD blueprint inspector, timed Replace vs. Pipeline Reroute 2x strain, Room Temp, counterfactual logs | **Done (32/32 green)** |
-| **Night 3 (`v3.0`)** | NASA C-MAPSS `FD001` RUL regression + Oxygen + full `fnaf_pizzaria.glb` wireframe pipeline map (inline Pump/Turbine wireframes, camera zoom-in, glowing reroute, dark-blue CAD grid) | **In Progress (3A model & engine done; routes, tests & 3B UI next)** |
+| **Night 3 (`v3.0`)** | NASA C-MAPSS `FD001` RUL regression + Oxygen + full `fnaf_pizzaria.glb` wireframe pipeline map (inline Pump/Turbine wireframes, camera zoom-in, glowing reroute, dark-blue CAD grid) | **Done (41/41 green)** |
 | **Night 4 (`v4.0`)** | Security Office + FNaF CCTV cameras + animatronics + `ESC-50` audio threat scanner / live mic | Queued |
 | **Night 5 (`v5.0`)** | Webcam emotion director (`RAF-DB` MobileNetV2 trained on Colab, CPU inference locally) | Queued |
 | **Night 6 (`v6.0`)** | Custom Night stretch: tabular player-action predictor trained on `data/logs/player_sessions.csv` | Stretch |

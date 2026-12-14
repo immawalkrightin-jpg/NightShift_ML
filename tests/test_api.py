@@ -17,7 +17,7 @@ from features import build_features
 REQUEST_KEYS = ("model", "age", "days_since_replacement", "errors_last_24h", "readings")
 TIERS = ("healthy", "early_warning", "critical")
 MODELS = ("model1", "model2", "model3", "model4")
-STATIC = ("/", "/lab", "/styles.css", "/app.js", "/shift.css", "/shift.js", "/machine.glb", "/assets/manifest.json", "/vendor/three.min.js")
+STATIC = ("/", "/lab", "/styles.css", "/app.js", "/shift.css", "/shift.js", "/map3d.js", "/machine.glb", "/turbine.glb", "/pizzaria.glb", "/assets/manifest.json", "/vendor/three.min.js")
 
 
 def request_body(preset):

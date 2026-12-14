@@ -20,6 +20,8 @@
       <div class="bar-mini"><div id="temp-bar" class="bar-fill"></div></div>
     </div>
     <div class="vital"><span class="vlabel">Cooling</span><span id="cool-val">100%</span></div>
+    <div class="vital vital-o2"><span class="vlabel">Oxygen</span><span id="o2-val">100.0%</span><div class="bar-mini"><div id="o2-bar" class="bar-fill"></div></div></div>
+    <div class="vital"><span class="vlabel">Airflow</span><span id="vent-val">100%</span></div>
     <div class="vital"><span class="vlabel">Production</span><span id="prod-val">0</span></div>
     <div class="vital"><span class="vlabel">Counterfactual</span><span id="saved-val">Net saved: $0</span></div>
   </div>
@@ -45,10 +47,16 @@
       <h2>Pipeline Reroute</h2>
       <button type="button" id="btn-reroute-toggle">Reroute Pipeline</button>
       <div id="reroute-panel" hidden>
+        <span class="vlabel">Coolant Loops (Temp)</span>
         <button type="button" data-reroute="A">Divert Line A -&gt; B (2x load)</button>
         <button type="button" data-reroute="B">Divert Line B -&gt; A (2x load)</button>
         <button type="button" data-reroute="">Restore Normal Flow</button>
         <p id="reroute-status" class="note">Rerouting doubles load on the receiving line.</p>
+        <span class="vlabel">Air Ducts (Oxygen)</span>
+        <button type="button" data-air-reroute="A">Divert Air A -&gt; B (2x wear)</button>
+        <button type="button" data-air-reroute="B">Divert Air B -&gt; A (2x wear)</button>
+        <button type="button" data-air-reroute="">Restore Normal Air</button>
+        <p id="air-reroute-status" class="note">Air reroute doubles wear rate on the backup turbine.</p>
       </div>
     </section>
     <section class="rail-group">
@@ -64,13 +72,14 @@
   <section class="stage">
     <div id="map-view">
       <div class="stage-head">
-        <h2>3D Digitalized Coolant Wireframe Map</h2>
-        <span class="hint">Click a flagged pump node to open its retro blueprint dossier.</span>
+        <h2>3D Restaurant Wireframe: Coolant &amp; Air Pipelines</h2>
+        <span class="hint">Click a wireframe pump or turbine (or an alert) to zoom in and open its blueprint.</span>
         <div id="reroute-banner" class="banner" hidden></div>
       </div>
       <div class="canvas-wrap">
         <div id="wireframe-canvas"></div>
         <div id="map-nodes"></div>
+        <span id="map-loading" class="badge">Loading pizzeria shell...</span>
       </div>
       <div id="baseline-strip" class="baseline-strip"></div>
     </div>
@@ -86,19 +95,25 @@
           <div id="bp-3d" class="bp-viewport"><p id="bp-3d-msg" class="note"></p></div>
           <div id="bp-chips" class="chips"></div>
           <div id="bp-failure-doc" class="bp-doc"></div>
-          <div class="bp-replace">
+          <div id="bp-pump-actions" class="bp-replace">
             <h3>Timed Replace</h3>
             <select id="bp-comp-select" aria-label="Component to replace"></select>
             <button type="button" id="btn-replace">Replace Component</button>
             <p id="bp-replace-status" class="note"></p>
           </div>
-          <details id="ta-inject-box">
+          <div id="bp-turbine-actions" class="bp-replace" hidden>
+            <h3>Timed Overhaul</h3>
+            <button type="button" id="btn-overhaul">Overhaul Turbine (5 ticks, $600)</button>
+            <p id="bp-overhaul-status" class="note"></p>
+          </div>
+          <details id="diag-inject-box">
             <summary>Diagnostics: Fault Injection</summary>
             <select id="inject-comp" aria-label="Component to fault"></select>
             <button type="button" id="btn-inject">Inject Fault</button>
           </details>
         </div>
         <div class="bp-col bp-right">
+          <span id="bp-gauge-caption" class="vlabel">24h Failure Risk</span>
           <svg id="bp-gauge" viewBox="0 0 200 120" role="img" aria-label="Risk gauge">
             <path class="gauge-track" d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke-width="12"></path>
             <path id="bp-arc" d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke-width="12" pathLength="100" stroke-dasharray="0 100"></path>
@@ -116,6 +131,8 @@
   </section>
 </main>
 
+<div id="hypoxia-veil" class="hypoxia-veil" aria-hidden="true"></div>
+
 <div id="debrief-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="debrief-title" hidden>
   <div class="modal-card">
     <h2 id="debrief-title">06:00 AM: Shift Survived</h2>
@@ -131,6 +148,7 @@
 
 <script src="/vendor/three.min.js"></script>
 <script src="/vendor/GLTFLoader.js"></script>
+<script src="/map3d.js"></script>
 <script src="/shift.js"></script>
 </body>
 </html>
