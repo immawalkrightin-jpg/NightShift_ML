@@ -1,0 +1,115 @@
+{
+  "version": "1.0.0",
+  "splits": {
+    "total": 800,
+    "dev": 640,
+    "test": 160
+  },
+  "winner": "mel_cnn",
+  "classical_model": "RandomForest",
+  "cv_benchmark": [
+    {
+      "model": "Dummy",
+      "cv_macro_f1": 0.2222222222222222,
+      "cv_accuracy": 0.5,
+      "cv_threat_pr_auc": 0.5,
+      "fit_time_s": 0.0220774999979767
+    },
+    {
+      "model": "SVM_RBF",
+      "cv_macro_f1": 0.6861426928808245,
+      "cv_accuracy": 0.728125,
+      "cv_threat_pr_auc": 0.8999750775337122,
+      "fit_time_s": 0.46572820000437787
+    },
+    {
+      "model": "RandomForest",
+      "cv_macro_f1": 0.6922391233111839,
+      "cv_accuracy": 0.7265625,
+      "cv_threat_pr_auc": 0.9200734962339548,
+      "fit_time_s": 1.6759692999912659
+    },
+    {
+      "model": "LightGBM",
+      "cv_macro_f1": 0.6880345946066241,
+      "cv_accuracy": 0.728125,
+      "cv_threat_pr_auc": 0.9268203260188109,
+      "fit_time_s": 4.506347900001856
+    },
+    {
+      "model": "PyTorch_MelCNN",
+      "cv_macro_f1": 0.7364877831913536,
+      "cv_accuracy": 0.7703125,
+      "cv_threat_pr_auc": 0.9432731730062344,
+      "fit_time_s": 212.4881411999886
+    }
+  ],
+  "fold5": {
+    "classical": {
+      "macro_f1": 0.7465421096518657,
+      "macro_f1_ci95": [
+        0.665696433232351,
+        0.8162618203385903
+      ],
+      "accuracy": 0.76875,
+      "threat_pr_auc": 0.9221336626347882,
+      "threat_pr_auc_ci95": [
+        0.8562516998420263,
+        0.9690485155252828
+      ],
+      "confusion_matrix": [
+        [
+          67,
+          4,
+          9
+        ],
+        [
+          5,
+          29,
+          6
+        ],
+        [
+          8,
+          5,
+          27
+        ]
+      ]
+    },
+    "mel_cnn": {
+      "macro_f1": 0.6693084412325604,
+      "macro_f1_ci95": [
+        0.5876431791243907,
+        0.7401149519213851
+      ],
+      "accuracy": 0.725,
+      "threat_pr_auc": 0.9537275087085915,
+      "threat_pr_auc_ci95": [
+        0.9200968655478817,
+        0.9790453274431239
+      ],
+      "confusion_matrix": [
+        [
+          72,
+          2,
+          6
+        ],
+        [
+          5,
+          22,
+          13
+        ],
+        [
+          7,
+          11,
+          22
+        ]
+      ]
+    }
+  },
+  "cue": {
+    "cue_accuracy": 0.56875,
+    "cue_macro_f1": 0.5581862255391667
+  },
+  "p95_latency_ms": 91.59596499775945,
+  "vram_mb": 0
+}

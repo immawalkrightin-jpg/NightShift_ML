@@ -131,3 +131,81 @@ background-image:linear-gradient(rgba(195,226,255,.16) 1px,transparent 1px),line
 .stats-grid dt{color:var(--mute)}
 .stats-grid dd{margin:0;text-align:right}
 .toast{position:fixed;right:16px;bottom:16px;max-width:360px;padding:10px 14px;background:#3a1618;border:1px solid #8c3a3a;color:#f3c6c2;font-size:13px;z-index:60}
+
+/* night 4b: view switcher + power */
+.view-tabs{display:flex;gap:4px}
+.view-btn{font-family:var(--mono);font-size:11px;padding:4px 8px;text-transform:uppercase}
+.vital-power #power-bar{background:var(--amber)}
+.vital-power #power-bar.low{background:var(--red)}
+
+/* security stage */
+body.game-lock{height:100vh;overflow:hidden}
+.security-stage{position:fixed;inset:0;width:100vw;height:100vh;background:#04060a;overflow:hidden}
+.sec-viewport{position:relative;width:100%;height:100%}
+#security-canvas{position:absolute;inset:0;width:100%;height:100%}
+#sec-loading{position:absolute;top:10px;left:10px;z-index:12;background:#0b1118;color:var(--blue)}
+.crt-overlay{position:absolute;inset:12px;pointer-events:none;z-index:5;border:1px solid rgba(235,235,235,.55);background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0px,rgba(0,0,0,.28) 1px,transparent 1px,transparent 3px)}
+.sec-viewport.cctv-mode #security-canvas{filter:contrast(1.18) saturate(.22) brightness(1.05)}
+.audio-only-banner{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:8;padding:10px 16px;border:1px solid #d8d8d8;background:#000;color:#e8e8e8;font-family:var(--mono);font-size:15px;letter-spacing:.12em}
+
+/* office hud */
+.office-hud{position:absolute;inset:0;pointer-events:none;z-index:10;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;padding:18px 12px 12px}
+.office-alert-strip{align-self:center;pointer-events:auto;background:#2a1414;border:1px solid var(--red);color:#ffb3ad;padding:6px 12px;font-family:var(--mono);font-size:12px;cursor:pointer}
+
+/* fnaf hud */
+.fnaf-hud{position:absolute;inset:0;pointer-events:none;z-index:12;font-family:var(--mono)}
+.fnaf-clock-box{position:absolute;top:22px;right:26px;text-align:right;text-shadow:0 2px 6px rgba(0,0,0,.92)}
+.fnaf-hour{font-size:32px;font-weight:700;letter-spacing:.08em;line-height:1;color:#f4f4f4}
+.fnaf-sub{margin-top:4px;font-size:11px;letter-spacing:.08em;color:#bdbdbd;text-transform:uppercase}
+.fnaf-help-btn{margin-top:6px;pointer-events:auto;background:rgba(0,0,0,.7);border:1px solid #888;color:#d8d8d8;font-family:var(--mono);font-size:10px;padding:3px 8px;letter-spacing:.08em}
+.fnaf-help-btn:hover{background:#e8e8e8;color:#000;border-color:#fff}
+.fnaf-vitals{position:absolute;left:26px;bottom:22px;font-size:13px;color:#e6e6e6;text-shadow:0 1px 4px rgba(0,0,0,.95);display:flex;flex-direction:column;gap:4px}
+.fv-row{display:flex;align-items:center;gap:8px;letter-spacing:.05em}
+.fv-env{font-size:12px;color:#bfc8d2}
+.fv-row strong.warn{color:var(--amber)}
+.fv-row strong.crit{color:#ff6b60}
+.usage-bars{display:inline-flex;gap:3px;vertical-align:middle}
+.usage-bars i{display:inline-block;width:8px;height:13px;border:1px solid #666;background:#111}
+.usage-bars i.on-1{background:var(--green);border-color:var(--green)}
+.usage-bars i.on-2{background:var(--amber);border-color:var(--amber)}
+.usage-bars i.on-3{background:var(--red);border-color:var(--red)}
+.hud-doors{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
+.door-pill{padding:2px 6px;font-size:10px;letter-spacing:.06em;border:1px solid #666;background:rgba(0,0,0,.74);color:#d8d8d8;text-transform:uppercase}
+.door-pill.closed{border-color:var(--amber);color:var(--amber)}
+.door-pill.alert{border-color:var(--red);color:#ff8a80;animation:ping 1.2s steps(2,end) infinite}
+
+/* classic monochrome fnaf cctv hud */
+.cctv-hud{position:absolute;inset:0;pointer-events:none;z-index:10;font-family:var(--mono);color:#e8e8e8}
+.cctv-top{position:absolute;top:24px;left:26px;display:flex;align-items:center;gap:10px}
+.rec-dot{width:10px;height:10px;border-radius:50%;background:#d82626;animation:recblink 1.1s steps(2,end) infinite}
+@keyframes recblink{0%{opacity:1}50%{opacity:.15}100%{opacity:1}}
+#cctv-cam-label{font-size:16px;letter-spacing:.1em;text-transform:uppercase;color:#f0f0f0;background:rgba(0,0,0,.6);padding:2px 8px}
+.cctv-drop{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);pointer-events:auto;background:rgba(0,0,0,.78);border:1px solid #d8d8d8;color:#e8e8e8;font-family:var(--mono);font-size:12px;padding:6px 26px;letter-spacing:.1em}
+.cctv-drop:hover{background:#e8e8e8;color:#000;border-color:#fff}
+.cctv-corner{position:absolute;right:24px;bottom:22px;width:312px;pointer-events:auto;display:flex;flex-direction:column;gap:8px;background:rgba(0,0,0,.86);border:1px solid #d8d8d8;padding:8px}
+.cctv-layer-tabs{display:flex;gap:4px}
+.cam-layer-btn{flex:1;background:#000;border:1px solid #888;color:#ccc;font-family:var(--mono);font-size:10px;padding:3px 6px;letter-spacing:.08em;text-transform:uppercase}
+.cam-layer-btn:hover{border-color:#fff;color:#fff}
+.cam-layer-btn.active{background:#e8e8e8;color:#000;border-color:#fff;font-weight:700}
+.cctv-map-box{position:relative;width:100%;height:184px;background:#000;border:1px solid #666}
+.cctv-map-svg{display:block;width:100%;height:100%}
+.cam-map-pins{position:absolute;inset:0}
+.cam-btn{position:absolute;transform:translate(-50%,-50%);background:#000;border:1px solid #c8c8c8;color:#e8e8e8;font-family:var(--mono);font-size:9px;text-align:center;padding:2px 5px;line-height:1.1;text-transform:uppercase;white-space:nowrap}
+.cam-btn:hover{border-color:#fff;color:#fff}
+.cam-btn.active{background:#e8e8e8;color:#000;border-color:#fff;font-weight:700}
+.cctv-audio-bar{border-top:1px solid #555;padding-top:6px;display:flex;flex-direction:column;gap:5px}
+.cctv-audio-bar button{background:#000;border:1px solid #aaa;color:#e8e8e8;font-family:var(--mono);font-size:11px;padding:4px 6px;flex:1}
+.cctv-audio-bar button:hover{border-color:#fff;color:#fff}
+.cctv-audio-bar select{background:#000;border:1px solid #888;color:#e8e8e8;font-family:var(--mono);font-size:11px;padding:3px}
+#btn-mic-toggle.active{background:#e8e8e8;color:#000;border-color:#fff;font-weight:700}
+#mel-canvas{display:block;width:100%;height:60px;background:#000;border:1px solid #777;image-rendering:pixelated}
+#scan-result,#mic-status{font-size:11px;color:#d8d8d8;margin:0;text-transform:uppercase;letter-spacing:.04em}
+#scan-result.tier-critical{color:#fff;font-weight:700}
+#scan-audio{width:100%;height:26px;filter:grayscale(1) invert(1)}
+#diag-sec-inject{border-top:1px solid #444;padding-top:4px;font-size:10px;color:#aaa;display:flex;flex-direction:column;gap:4px}
+.tut-card{max-width:540px}
+.tut-card .note{margin:0 0 12px}
+.tut-keys dt{color:#f0f0f0;font-weight:600}
+.tut-keys dd{color:var(--mute)}
+.tut-card .btn-row{align-items:center}
+@media (max-width:860px){.cctv-corner{width:248px;right:14px;bottom:14px}.cctv-map-box{height:152px}.fnaf-clock-box{top:14px;right:16px}.fnaf-hour{font-size:24px}.fnaf-vitals{left:14px;bottom:14px}}

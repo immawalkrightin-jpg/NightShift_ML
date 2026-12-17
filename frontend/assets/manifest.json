@@ -1,1 +1,9 @@
-{"pump": "/machine.glb", "turbine": "/turbine.glb", "map": "/pizzaria.glb"}
+{
+  "pump": "/machine.glb",
+  "turbine": "/turbine.glb",
+  "map": "/pizzaria.glb",
+  "unit1": "/animatronic_1.glb",
+  "unit2": "/animatronic_2.glb",
+  "unit3": "/animatronic_3.glb",
+  "unit4": "/animatronic_4.glb"
+}

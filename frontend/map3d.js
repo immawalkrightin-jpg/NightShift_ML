@@ -3,18 +3,18 @@
 "use strict";
 const T = window.THREE;
 const V3 = (a) => new T.Vector3(a[0], a[1], a[2]);
-const CENTER = [-5.3, -2.0, 0.5];
+const CENTER = [11.0, 0.6, -1.0];
 const ANCHORS = {
-  "PUMP-A1": [-12.5, -2.4, -17.5], "PUMP-A2": [2.5, -2.4, -13.5], "PUMP-B1": [-17.5, -2.4, -4.0], "PUMP-B2": [-14.5, -2.4, 11.5],
-  "TURB-1": [10.0, -2.4, 3.0], "TURB-2": [7.5, -2.4, 16.5],
+  "PUMP-A1": [9.5, -0.8, -8.5], "PUMP-A2": [22.0, -0.8, -8.5], "PUMP-B1": [9.5, -0.8, 6.5], "PUMP-B2": [22.0, -0.8, 6.5],
+  "TURB-1": [24.0, -0.8, -1.6], "TURB-2": [-2.0, -0.8, 5.0],
 };
 const PIPES = {
-  coolA: [[-20.1,-2.2,-18.5],[-17.7,-2.2,-18.5],[-12.5,-2.2,-17.5],[-6.7,-2.2,-16.4],[2.5,-2.2,-13.5],[8.2,-2.2,-9.9],[8.2,-2.2,-3.0],[-2.0,-2.2,-3.8]],
-  coolB: [[-20.1,-2.2,-18.5],[-19.5,-2.2,-11.0],[-17.5,-2.2,-4.0],[-17.5,-2.2,4.0],[-14.5,-2.2,11.5],[-4.0,-2.2,12.0]],
-  coolX: [[2.5,-2.2,-13.5],[0.0,-2.2,-3.8],[-10.0,-2.2,-3.8],[-17.5,-2.2,-4.0]],
-  airA: [[12.6,-1.6,1.9],[10.0,-1.6,3.0],[8.2,-1.6,-9.9],[-6.7,-1.6,-16.4],[-22.6,-1.6,-20.1]],
-  airB: [[8.6,-1.6,18.2],[7.5,-1.6,16.5],[-4.0,-1.6,16.5],[-15.8,-1.6,12.3],[-21.5,-1.6,-2.0],[-22.6,-1.6,-20.1]],
-  airX: [[10.0,-1.6,3.0],[10.0,-1.6,10.0],[7.5,-1.6,16.5]],
+  coolA: [[4.9,-0.5,-3.9],[7.0,-0.5,-8.5],[9.5,-0.5,-8.5],[22.0,-0.5,-8.5],[26.5,-0.5,-8.5]],
+  coolB: [[4.9,-0.5,1.8],[7.0,-0.5,6.5],[9.5,-0.5,6.5],[22.0,-0.5,6.5],[26.5,-0.5,6.5]],
+  coolX: [[15.8,-0.5,-8.5],[15.8,-0.5,6.5]],
+  airA: [[26.5,1.6,-1.6],[24.0,1.6,-1.6],[15.5,1.6,-1.6],[6.5,1.6,-1.6]],
+  airB: [[-4.5,0.4,5.0],[-2.0,0.4,5.0],[3.5,0.4,5.0],[3.5,-0.4,1.9]],
+  airX: [[24.0,1.6,-1.6],[24.0,1.6,5.0],[3.5,0.4,5.0]],
 };
 const CALM = { coolA: 0x4ea1d3, coolB: 0x4ea1d3, coolX: 0x4ea1d3, airA: 0x3b8ea5, airB: 0x3b8ea5, airX: 0x3b8ea5 };
 const HOT = { cool: 0xffbe3b, air: 0x74f7ff };
@@ -93,10 +93,16 @@ function create(host, manifest, cb) {
 
   const jobs = [];
   jobs.push(loadGLB(manifest.map || "/pizzaria.glb").then((gl) => {
-    const root = gl.scene, kept = meshesOf(root).filter((m) => /^world_geometry_/i.test(m.name) && !/SKYBOX|CUBEMAP/i.test(m.name));
+    const root = gl.scene, box = new T.Box3(), sz = new T.Vector3(), ctr = new T.Vector3();
+    const kept = meshesOf(root).filter((m) => {
+      if (/SKYBOX|CUBEMAP/i.test(m.name || "")) return false;
+      box.setFromObject(m); box.getSize(sz); box.getCenter(ctr);
+      const big = Math.max(sz.x, sz.y, sz.z);
+      return big >= 1.5 && big <= 55 && ctr.x >= -12 && ctr.x <= 36 && ctr.y >= -3 && ctr.y <= 6 && ctr.z >= -18 && ctr.z <= 16;
+    });
     kept.forEach((m) => {
       const fill = new T.Mesh(m.geometry, new T.MeshBasicMaterial({ color: 0x061836, transparent: true, opacity: 0.16, depthWrite: false, side: T.DoubleSide }));
-      const edges = new T.LineSegments(new T.EdgesGeometry(m.geometry, 22), new T.LineBasicMaterial({ color: 0x2868a8, transparent: true, opacity: 0.55 }));
+      const edges = new T.LineSegments(new T.EdgesGeometry(m.geometry, 26), new T.LineBasicMaterial({ color: 0x2868a8, transparent: true, opacity: 0.55 }));
       [fill, edges].forEach((o) => { o.matrixAutoUpdate = false; o.matrix.copy(m.matrixWorld); scene.add(o); });
     });
     stripRoot(root);

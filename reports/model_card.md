@@ -62,4 +62,35 @@ Developer notes on what our trained models actually do, how they were validated,
 ### 3. C-MAPSS Caveats & Intended Scope
 - **Single operating regime (`FD001`):** Trained on `FD001` (sea-level condition, 1 fault mode). Do not assume zero-shot transfer to multi-condition subsets (`FD002`/`FD004`) without retraining and regime normalization.
 - **Subsystem mapping:** Mapping the 14 C-MAPSS turbofan sensors onto `turbine_dynamo.glb`'s 4 blueprint zones (`intake`, `core`, `exhaust`, `cooling_pipes`) is a domain-grounded visualization grouping (`src/cmapss_features.py`), not ground-truth part-failure labels.
-- **Not for real operations:** Both models exist for academic ML evaluation and interactive control-room simulation; never use for real equipment control or safety interlocks.
+- **Not for real operations:** All models exist for academic ML evaluation and interactive control-room simulation; never use for real equipment control or safety interlocks.
+
+---
+
+## Part C: Security Acoustic Threat Classifier (`ESC-50`, `v1.0.0`)
+
+### 1. Identity & Setup
+- **Artifacts:** `models/audio/mel_cnn.pt` (`SmallMelCNN`, `23,715` params, `101 KB`), `models/audio/mfcc_threat.joblib` (`RandomForestClassifier` on 92 MFCC/spectral features), `models/audio/cue_classifier.joblib` (20-class `SVC` cue tagger), `models/audio/schema.json`, `models/audio/metadata.json`, `models/audio/audio_replay_pool.json` + 24 unseen Fold-5 WAVs (`models/audio/clips/`, `22050 Hz` mono).
+- **Task:** 3-class threat classification (`ambient_safe`, `hallway_threat`, `office_noise`) plus 20-class cue tagging over a 20-class, `800`-clip subset of `ESC-50`:
+  - `hallway_threat` (`200` clips): `footsteps`, `door_wood_knock`, `door_wood_creaks`, `glass_breaking`, `laughing`
+  - `office_noise` (`200` clips): `breathing`, `coughing`, `sneezing`, `keyboard_typing`, `mouse_click`
+  - `ambient_safe` (`400` clips): `rain`, `wind`, `clock_tick`, `water_drops`, `crickets`, `crackling_fire`, `washing_machine`, `vacuum_cleaner`, `thunderstorm`, `sea_waves`
+- **Zero-Leakage Split:** Official ESC-50 folds group all clips from the same Freesound source recording (`src_file`). Development CV uses official Folds 1-4 (`640` clips); final test uses unseen Fold 5 (`160` clips, verified zero `src_file` overlap by `tests/test_audio.py`).
+- **Features:** 92 tabular acoustic features (20 MFCCs + 20 delta-MFCCs mean/std + 6 spectral stats mean/std) vs. standardized `(1, 64, 128)` log-Mel spectrograms fed to `SmallMelCNN` (`3` Conv2d-BN-ReLU-Pool blocks + SpecAugment during training, class-weighted `CrossEntropyLoss`).
+
+### 2. Official 4-Fold CV & Unseen Fold-5 Holdout Results
+- **4-Fold CV (`640` clips, Folds 1-4):**
+  - `Dummy`: Macro-F1 `0.222`, Accuracy `0.500`, Threat PR-AUC `0.500` (`0.02 s`)
+  - `SVM_RBF` (MFCC): Macro-F1 `0.686`, Accuracy `0.728`, Threat PR-AUC `0.900` (`0.47 s`)
+  - `LightGBM` (MFCC): Macro-F1 `0.688`, Accuracy `0.728`, Threat PR-AUC `0.927` (`4.51 s`)
+  - `RandomForest` (MFCC): Macro-F1 `0.692`, Accuracy `0.727`, Threat PR-AUC `0.920` (`1.68 s`)
+  - **`PyTorch_MelCNN` (selected by CV):** Macro-F1 **`0.736`**, Accuracy **`0.770`**, Threat PR-AUC **`0.943`** (`212.5 s` CPU)
+- **Strictly Unseen Fold-5 Test (`160` clips):**
+  - **`PyTorch_MelCNN` (`winner`):** Threat PR-AUC **`0.954`** (95% CI `0.920` to `0.979`), Macro-F1 `0.669`, Accuracy `0.725` (`72/80` safe clips right; `68/80` threat clips flagged; most errors swap `hallway_threat` vs. `office_noise`).
+  - **`RandomForest` (MFCC):** Threat PR-AUC `0.922` (95% CI `0.856` to `0.969`), Macro-F1 **`0.747`**, Accuracy `0.769`.
+  - **20-Class Cue Classifier (`SVC`):** Accuracy `0.569`, Macro-F1 `0.558` (11.4x lift over `0.05` random floor).
+  - **Inference:** `91.6 ms` p95 on CPU (`0 MB` GPU VRAM).
+- **Figures:** `reports/figures/audio_benchmark_cv.png`, `audio_confusion_matrix.png`, `audio_sample_spectrograms.png`.
+
+### 3. Audio Caveats & Failure Modes
+- **CNN vs. RF variance on small folds:** `PyTorch_MelCNN` won 4-fold CV cleanly (`0.736` vs. `0.692`) and posted the highest Fold-5 Threat PR-AUC (`0.954` vs. `0.922`), while `RandomForest` had higher Fold-5 3-way Macro-F1 (`0.747` vs. `0.669`) because `SmallMelCNN` sometimes confuses `hallway_threat` with `office_noise` (both are still threats). Both models stay served via `/predict/audio?model=mel_cnn|mfcc`.
+- **Live microphone domain shift:** ESC-50 clips are 5-second Freesound recordings, whereas laptop microphones vary in room reverb and gain. A silence noise-floor gate (`silence_rms = 0.008`) prevents false alarms in quiet rooms, and Hallway Acoustic Scanner clips run live inference on real unseen Fold-5 ESC-50 audio so demonstrations stay repeatable even in noisy rooms.

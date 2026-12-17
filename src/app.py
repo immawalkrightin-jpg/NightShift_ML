@@ -117,6 +117,20 @@ def shift_script():
 def map3d_script():
     return FileResponse(FRONT / "map3d.js", media_type="text/javascript")
 
+@app.get("/security3d.js")
+def security3d_script():
+    path = FRONT / "security3d.js"
+    if not path.exists():
+        raise HTTPException(404, "security3d.js not created yet")
+    return FileResponse(path, media_type="text/javascript")
+
+@app.get("/security.js")
+def security_script():
+    path = FRONT / "security.js"
+    if not path.exists():
+        raise HTTPException(404, "security.js not created yet")
+    return FileResponse(path, media_type="text/javascript")
+
 @app.get("/favicon.ico", include_in_schema=False)
 def favicon():
     return Response(status_code=204)
@@ -254,9 +268,9 @@ def turbine_model():
 
 @app.get("/pizzaria.glb")
 def pizzaria_model():
-    path = M / "fnaf_pizzaria.glb"
+    path = M / "fnaf_ucn_map.glb"
     if not path.exists():
-        raise HTTPException(404, "no pizzaria 3D model yet")
+        raise HTTPException(404, "no facility 3D map model yet")
     return FileResponse(path, media_type="model/gltf-binary")
 
 @app.get("/cmapss/schema")
@@ -277,3 +291,114 @@ def sim_turbine_overhaul(turbine_id: str):
 @app.post("/sim/turbines/{turbine_id}/inject")
 def sim_turbine_inject(turbine_id: str):
     return _call(_sim().inject_turbine_fault, turbine_id)
+
+
+# ---- Night 4: security & audio ML ----
+import base64
+import wave
+from fastapi import Request as FastAPIRequest
+
+class DoorReq(Strict):
+    side: Literal["left", "right", "vent"]
+    closed: bool
+
+class ViewReq(Strict):
+    view: Literal["office", "cctv", "terminal"]
+
+class CamReq(Strict):
+    cam_id: Literal["CAM_01", "CAM_02", "CAM_03", "CAM_04", "CAM_05", "CAM_06", "CAM_07", "CAM_08",
+                    "VENT_01", "VENT_02", "VENT_03", "VENT_04", "VENT_05"]
+
+class UnitReq(Strict):
+    unit_id: Literal["UNIT-01", "UNIT-02", "UNIT-03", "UNIT-04"]
+
+ANIMATRONIC_FILES = {
+    1: "freddy_fazbear__fnaf_ar_special_delivery.glb",
+    2: "bonnie__fnaf_ar_special_delivery.glb",
+    3: "lefty_2019_beta_-_fnaf_ar_special_delivery.glb",
+    4: "mangle_-_fnaf_ar_special_delivery.glb",
+}
+
+@app.get("/animatronic_{slot}.glb")
+def animatronic_model(slot: int):
+    name = ANIMATRONIC_FILES.get(slot)
+    path = (M / name) if name else None
+    if path is None or not path.exists():
+        raise HTTPException(404, f"no animatronic model for slot {slot}")
+    return FileResponse(path, media_type="model/gltf-binary")
+
+async def _read_wav_payload(req: FastAPIRequest) -> tuple[bytes, str | None]:
+    model_choice = req.query_params.get("model")
+    if req.headers.get("content-type", "").lower().startswith("application/json"):
+        try:
+            data = json.loads(await req.body())
+            raw = base64.b64decode(data["audio_b64"], validate=True)
+            model_choice = data.get("model_choice") or model_choice
+        except (ValueError, KeyError, TypeError):
+            raise HTTPException(400, "invalid or empty wav payload")
+    else:
+        raw = await req.body()
+    if model_choice not in (None, "mel_cnn", "mfcc"):
+        raise HTTPException(422, "model_choice must be mel_cnn or mfcc")
+    if len(raw) < 44:
+        raise HTTPException(400, "invalid or empty wav payload")
+    return raw, model_choice
+
+def _security():
+    s = _sim()
+    if s.security is None:
+        raise HTTPException(503, "audio security model not trained")
+    return s.security
+
+@app.get("/audio/schema")
+def audio_schema():
+    path = M / "audio" / "schema.json"
+    if not path.exists():
+        raise HTTPException(503, "audio security model not trained")
+    return json.loads(path.read_text())
+
+@app.get("/sim/audio/clip/{clip_id}")
+def sim_audio_clip(clip_id: str):
+    try:
+        path = _security().clip_path(clip_id)
+    except ValueError as e:
+        raise HTTPException(404, str(e))
+    if not path.exists():
+        raise HTTPException(404, "audio clip not found")
+    return FileResponse(path, media_type="audio/wav")
+
+@app.post("/predict/audio")
+async def predict_audio(req: FastAPIRequest, model: Literal["mel_cnn", "mfcc"] | None = None):
+    raw, choice = await _read_wav_payload(req)
+    try:
+        return _security().classifier.classify(raw, model_choice=choice or model, check_silence=False)
+    except (ValueError, OSError, wave.Error) as e:
+        raise HTTPException(400, str(e))
+
+@app.post("/sim/security/door")
+def sim_security_door(req: DoorReq):
+    return _call(_sim().set_door, req.side, req.closed)
+
+@app.post("/sim/security/view")
+def sim_security_view(req: ViewReq):
+    return _call(_sim().set_view, req.view)
+
+@app.post("/sim/security/camera")
+def sim_security_camera(req: CamReq):
+    return _call(_sim().set_camera, req.cam_id)
+
+@app.post("/sim/security/scan")
+def sim_security_scan(req: CamReq):
+    return _call(_sim().scan_camera, req.cam_id)
+
+@app.post("/sim/security/mic")
+async def sim_security_mic(req: FastAPIRequest):
+    raw, _ = await _read_wav_payload(req)
+    try:
+        return _call(_sim().process_mic_audio, raw)
+    except (OSError, wave.Error) as e:
+        raise HTTPException(400, str(e))
+
+@app.post("/sim/security/inject")
+def sim_security_inject(req: UnitReq):
+    return _call(_sim().inject_security_threat, req.unit_id)

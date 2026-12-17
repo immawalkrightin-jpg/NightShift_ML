@@ -19,10 +19,12 @@ try:
     from features import SENSORS, ERRORS, COMPS, build_features
     from reason_codes import reasons as _reasons
     from turbine_sim import TurbineSubsystem
+    from security_sim import SecuritySubsystem
 except ImportError:  # package-style import
     from .features import SENSORS, ERRORS, COMPS, build_features
     from .reason_codes import reasons as _reasons
     from .turbine_sim import TurbineSubsystem
+    from .security_sim import SecuritySubsystem
 
 ROOT = Path(__file__).resolve().parent.parent
 N_TICKS, FAIL_COST = 36, 4500.0
@@ -52,7 +54,8 @@ FAILURE_DOC = {
 STRAIN = {"volt": 14.0, "rotate": -55.0, "pressure": 22.0, "vibration": 7.5}
 SUMMARY_KEYS = ["prevented_failures", "breakdowns", "false_alarms", "wrong_part_swaps",
                 "actual_cost", "baseline_cost", "net_saved", "max_temp_c",
-                "prevented_stalls", "turbine_stalls", "min_oxygen_pct"]
+                "prevented_stalls", "turbine_stalls", "min_oxygen_pct",
+                "door_blocks", "min_power_pct"]
 
 
 def _default(o):
@@ -66,7 +69,8 @@ def _default(o):
 
 
 class PlantSimulator:
-    def __init__(self, model, pipe, explainer, parts, schema, thresholds, pool_path, log_dir=None, cmapss_dir=None):
+    def __init__(self, model, pipe, explainer, parts, schema, thresholds, pool_path, log_dir=None, cmapss_dir=None,
+                 audio_dir=None):
         self.model, self.pipe, self.explainer, self.parts = model, pipe, explainer, parts
         self.schema, self.thresholds, self.log_dir = schema, thresholds, log_dir
         self._lock = threading.RLock()
@@ -74,6 +78,9 @@ class PlantSimulator:
             self._episodes = json.load(fh)["episodes"]
         cdir = Path(cmapss_dir) if cmapss_dir else (ROOT / "models" / "cmapss")
         self.turbines = TurbineSubsystem(cdir) if (cdir / "cmapss_replay_pool.json").exists() else None
+        adir = Path(audio_dir) if audio_dir else (ROOT / "models" / "audio")
+        self.security = (SecuritySubsystem(adir, log_dir=log_dir)
+                         if (adir / "audio_replay_pool.json").exists() else None)
         self.reset()
 
     # ------------------------------------------------------------------ logging
@@ -122,12 +129,23 @@ class PlantSimulator:
         self._append("shift_telemetry.csv",
                      ["timestamp_utc", "shift_id", "tick", "clock", "room_temp_c", "cooling_pct", "throttle_pct",
                       "production_score", "pumps_online", "pumps_replacing", "pumps_failed", "reroute_source_line",
-                       "oxygen_pct", "turbines_online"],
+                       "oxygen_pct", "turbines_online", "power_pct"],
                      [datetime.now(timezone.utc).isoformat(), self.shift_id, self.tick, self.clock,
                       round(self.room_temp_c, 2), self.cooling_pct, self.throttle_pct, round(self.production_score, 2),
                       cnt("online"), cnt("replacing"), cnt("failed"), self.reroute_source_line or "",
                        round(self.turbines.oxygen_pct, 2) if self.turbines else 100.0,
-                       sum(1 for t in self.turbines.turbines.values() if t["status"] == "online") if self.turbines else 0])
+                       sum(1 for t in self.turbines.turbines.values() if t["status"] == "online") if self.turbines else 0,
+                       round(self.security.power_pct, 2) if self.security else 100.0])
+
+    def _log_player(self, action: str):
+        if self.security is None:
+            return
+        fp = [pid for pid, p in self.pumps.items() if p.get("tier") not in (None, "good")]
+        ft = ([tid for tid, t in self.turbines.turbines.items() if t.get("tier") not in (None, "good")]
+              if self.turbines else [])
+        self.security.log_player_snapshot(
+            self.tick, self.clock, round(self.room_temp_c, 2),
+            round(self.turbines.oxygen_pct, 2) if self.turbines else 100.0, fp, ft, action)
 
     def _write_summary(self):
         if self._summary_written:
@@ -325,10 +343,13 @@ class PlantSimulator:
             self.event_log, self._summary_written = [], False
             self.totals = {"prevented_failures": 0, "breakdowns": 0, "false_alarms": 0, "wrong_part_swaps": 0,
                            "actual_cost": 0.0, "baseline_cost": 0.0, "net_saved": 0.0, "max_temp_c": 22.0,
-                           "prevented_stalls": 0, "turbine_stalls": 0, "min_oxygen_pct": 100.0}
+                           "prevented_stalls": 0, "turbine_stalls": 0, "min_oxygen_pct": 100.0,
+                           "door_blocks": 0, "min_power_pct": 100.0}
             self._pump_actual_cost, self._pump_baseline_cost = 0.0, 0.0
             if self.turbines:
                 self.turbines.reset()
+            if self.security:
+                self.security.reset(self.shift_id)
             self.pumps = {}
             for ep in chosen:
                 tl = ep["timeline"]
@@ -368,15 +389,23 @@ class PlantSimulator:
             if self.turbines:
                 for action, tid, before, after, cost in self.turbines.step(self.tick, self.throttle_pct):
                     self._log_event(action, tid, "", before, after, cost)
+            if self.security:
+                for action, uid, detail in self.security.step(self.tick, self.clock):
+                    self._log_event(action, uid, detail)
+                self.totals["door_blocks"] = self.security.door_blocks
+                self.totals["min_power_pct"] = round(self.security.min_power_pct, 2)
             self._update_net()
             if self.room_temp_c >= 60.0:
                 self.status, self.cause = "failed", "thermal_overload"
             elif self.turbines and self.turbines.oxygen_pct <= 20.0:
                 self.status, self.cause = "failed", "hypoxia_blackout"
+            elif self.security and self.security.breached:
+                self.status, self.cause = "failed", "security_breach"
             elif self.tick >= N_TICKS:
                 self.status, self.cause = "survived", "made_it_to_6am"
             self._score_all()
             self._write_telemetry()
+            self._log_player("tick")
             if self.status != "running":
                 self._write_summary()
             return self.state()
@@ -404,6 +433,7 @@ class PlantSimulator:
             self._recompute_loads()
             self._update_net()
             self._log_event("replace_start", pump_id, comp, p["risk_before_replace"], "", cost)
+            self._log_player(f"replace_{comp}")
             return self.state()
 
     def set_throttle(self, pct):
@@ -411,6 +441,7 @@ class PlantSimulator:
             if int(pct) not in (100, 60, 25):
                 raise ValueError("throttle must be 100, 60 or 25")
             self.throttle_pct = int(pct)
+            self._log_player(f"throttle_{self.throttle_pct}")
             return self.state()
 
     def set_reroute(self, source_line):
@@ -421,6 +452,7 @@ class PlantSimulator:
             self._recompute_loads()
             self._score_all()
             self._log_event("reroute_on" if source_line else "reroute_off")
+            self._log_player("reroute")
             return self.state()
 
     def start_turbine_overhaul(self, turbine_id):
@@ -432,6 +464,7 @@ class PlantSimulator:
             action, tid, before, after, cost = self.turbines.start_overhaul(turbine_id)
             self._update_net()
             self._log_event(action, tid, "", before, after, cost)
+            self._log_player("overhaul")
             return self.state()
 
     def set_air_reroute(self, source_line):
@@ -440,6 +473,7 @@ class PlantSimulator:
                 raise ValueError("turbine subsystem unavailable")
             self.turbines.set_air_reroute(source_line)
             self._log_event("air_reroute_on" if source_line else "air_reroute_off")
+            self._log_player("air_reroute")
             return self.state()
 
     def inject_turbine_fault(self, turbine_id):
@@ -468,6 +502,53 @@ class PlantSimulator:
             before = p["failure_probability_24h"]
             self._score_pump(p)
             self._log_event("inject_fault", pump_id, comp, before, p["failure_probability_24h"], 0.0)
+            return self.state()
+
+    # ------------------------------------------------------------------ security
+    def _require_security(self):
+        if self.security is None:
+            raise ValueError("security subsystem unavailable")
+        return self.security
+
+    def set_door(self, side, closed):
+        with self._lock:
+            self._require_security().set_door(side, closed)
+            self._log_player(f"door_{side}_{'close' if closed else 'open'}")
+            return self.state()
+
+    def set_view(self, view):
+        with self._lock:
+            self._require_security().set_view(view)
+            self._log_player(f"view_{view}")
+            return self.state()
+
+    def set_camera(self, cam_id):
+        with self._lock:
+            self._require_security().set_camera(cam_id)
+            self._log_player(f"cam_{cam_id}")
+            return self.state()
+
+    def scan_camera(self, cam_id):
+        with self._lock:
+            res = self._require_security().scan_camera(cam_id, self.tick, self.clock)
+            self._log_player(f"scan_{cam_id}")
+            return {"scan": res, "state": self.state()}
+
+    def process_mic_audio(self, wav_bytes):
+        with self._lock:
+            res = self._require_security().process_mic_audio(wav_bytes, self.tick, self.clock)
+            self._log_player("mic_audio")
+            return {"mic": res, "state": self.state()}
+
+    def inject_security_threat(self, unit_id):
+        with self._lock:
+            self._require_security().inject_threat(unit_id, self.tick, self.clock)
+            self._log_event("inject_threat", unit_id)
+            return self.state()
+
+    def set_emotion_modifier(self, mod, label="neutral"):
+        with self._lock:
+            self._require_security().set_emotion_modifier(mod, label)
             return self.state()
 
     def state(self):
@@ -500,5 +581,6 @@ class PlantSimulator:
                 "air_reroute_source": ts["air_reroute_source"] if ts else None,
                 "turbines": ts["turbines"] if ts else {},
                 "turbine_blueprint": ts["blueprint"] if ts else {},
+                "security": self.security.state() if self.security else None,
             })
             return json.loads(json.dumps(out, default=_default))

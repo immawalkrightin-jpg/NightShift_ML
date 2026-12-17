@@ -8,13 +8,19 @@
 <link rel="stylesheet" href="/shift.css">
 </head>
 <body>
-<header class="topbar">
+<header id="term-topbar" class="topbar" hidden>
   <div class="tb-left">
     <h1 class="tb-title">NightShift Control: Maintenance Terminal</h1>
+    <div class="view-tabs" id="view-tabs">
+      <button type="button" class="view-btn active" data-view="office">1: Office</button>
+      <button type="button" class="view-btn" data-view="cctv">2: CCTV</button>
+      <button type="button" class="view-btn" data-view="terminal">3: Terminal</button>
+    </div>
     <a href="/lab" class="nav-link">Manual Lab</a>
   </div>
   <div class="tb-vitals">
     <div class="vital vital-clock"><span id="clock">00:00 / 06:00</span><span id="tick-badge" class="badge">Tick 0/36</span></div>
+    <div class="vital vital-power"><span class="vlabel">Power</span><span id="power-val">100%</span><div class="bar-mini"><div id="power-bar" class="bar-fill"></div></div></div>
     <div class="vital vital-temp">
       <span class="vlabel">Room Temp</span><span id="temp-val">22.0 C</span>
       <div class="bar-mini"><div id="temp-bar" class="bar-fill"></div></div>
@@ -33,7 +39,103 @@
   </div>
 </header>
 
-<main class="workspace">
+<section id="security-stage" class="security-stage">
+  <div id="sec-viewport" class="sec-viewport">
+    <div id="security-canvas"></div>
+    <div id="crt-overlay" class="crt-overlay" hidden></div>
+    <span id="sec-loading" class="badge">Loading UCN facility...</span>
+    <div id="audio-only-banner" class="audio-only-banner" hidden>VIDEO DISABLED: AUDIO ONLY</div>
+
+    <div id="fnaf-hud" class="fnaf-hud">
+      <div id="fnaf-clock-box" class="fnaf-clock-box">
+        <div id="fnaf-hour" class="fnaf-hour">12 AM</div>
+        <div id="fnaf-sub" class="fnaf-sub">NIGHT 4 | 00:00 | PAUSED</div>
+        <button type="button" id="btn-help" class="fnaf-help-btn">[H] MENU</button>
+      </div>
+      <div id="fnaf-vitals" class="fnaf-vitals">
+        <div class="fv-row">POWER <strong id="hud-power">100%</strong> <span id="hud-usage" class="usage-bars" aria-label="Power usage"></span></div>
+        <div class="fv-row fv-env">TEMP <strong id="hud-temp">22.0 C</strong> | O2 <strong id="hud-o2">100%</strong></div>
+        <div id="hud-doors" class="hud-doors"></div>
+      </div>
+    </div>
+
+    <div id="office-hud" class="office-hud">
+      <div id="office-alert-strip" class="office-alert-strip" hidden></div>
+    </div>
+
+    <div id="cctv-hud" class="cctv-hud" hidden>
+      <div class="cctv-top">
+        <span class="rec-dot" aria-hidden="true"></span>
+        <span id="cctv-cam-label">CAM 01  LEFT HALL</span>
+      </div>
+      <button type="button" id="btn-cctv-back" class="cctv-drop">DROP CAM [ESC]</button>
+      <div class="cctv-corner">
+        <div class="cctv-layer-tabs" role="tablist" aria-label="Camera layer">
+          <button type="button" id="btn-layer-floor" class="cam-layer-btn active" data-cam-layer="floor">FACILITY (8)</button>
+          <button type="button" id="btn-layer-vent" class="cam-layer-btn" data-cam-layer="vent">VENTS (5)</button>
+        </div>
+        <div class="cctv-map-box">
+          <svg id="floor-map-svg" class="cctv-map-svg" viewBox="0 0 300 185" preserveAspectRatio="none" aria-hidden="true">
+            <rect x="10" y="58" width="46" height="54" fill="none" stroke="#c8c8c8" stroke-width="1.5"/>
+            <text x="33" y="89" text-anchor="middle" fill="#c8c8c8" font-size="10" font-family="monospace">YOU</text>
+            <rect x="68" y="26" width="78" height="34" fill="none" stroke="#888" stroke-width="1.2"/>
+            <rect x="68" y="108" width="78" height="34" fill="none" stroke="#888" stroke-width="1.2"/>
+            <rect x="154" y="14" width="132" height="54" fill="none" stroke="#888" stroke-width="1.2"/>
+            <rect x="232" y="68" width="62" height="46" fill="none" stroke="#888" stroke-width="1.2"/>
+            <rect x="12" y="146" width="70" height="34" fill="none" stroke="#888" stroke-width="1.2"/>
+            <rect x="86" y="146" width="70" height="34" fill="none" stroke="#888" stroke-width="1.2"/>
+            <rect x="162" y="146" width="70" height="34" fill="none" stroke="#888" stroke-width="1.2"/>
+            <rect x="234" y="126" width="60" height="52" fill="none" stroke="#888" stroke-width="1.2"/>
+            <line x1="33" y1="58" x2="33" y2="43" stroke="#aaa" stroke-width="1"/>
+            <line x1="33" y1="43" x2="68" y2="43" stroke="#aaa" stroke-width="1"/>
+            <line x1="33" y1="112" x2="33" y2="125" stroke="#aaa" stroke-width="1"/>
+            <line x1="33" y1="125" x2="68" y2="125" stroke="#aaa" stroke-width="1"/>
+            <line x1="48" y1="112" x2="48" y2="146" stroke="#aaa" stroke-width="1" stroke-dasharray="3 2"/>
+            <line x1="82" y1="163" x2="86" y2="163" stroke="#aaa" stroke-width="1"/>
+            <line x1="120" y1="142" x2="120" y2="146" stroke="#aaa" stroke-width="1"/>
+          </svg>
+          <svg id="vent-map-svg" class="cctv-map-svg" viewBox="0 0 300 185" preserveAspectRatio="none" aria-hidden="true" hidden>
+            <rect x="10" y="58" width="44" height="54" fill="none" stroke="#c8c8c8" stroke-width="1.5"/>
+            <text x="32" y="89" text-anchor="middle" fill="#c8c8c8" font-size="10" font-family="monospace">YOU</text>
+            <rect x="54" y="75" width="84" height="20" fill="none" stroke="#ccc" stroke-width="1.2" stroke-dasharray="4 2"/>
+            <rect x="138" y="22" width="18" height="142" fill="none" stroke="#aaa" stroke-width="1.2" stroke-dasharray="4 2"/>
+            <rect x="156" y="22" width="118" height="16" fill="none" stroke="#aaa" stroke-width="1.2" stroke-dasharray="4 2"/>
+            <rect x="256" y="38" width="18" height="126" fill="none" stroke="#aaa" stroke-width="1.2" stroke-dasharray="4 2"/>
+            <rect x="156" y="146" width="100" height="18" fill="none" stroke="#aaa" stroke-width="1.2" stroke-dasharray="4 2"/>
+            <rect x="188" y="96" width="68" height="16" fill="none" stroke="#aaa" stroke-width="1.2" stroke-dasharray="4 2"/>
+            <line x1="188" y1="85" x2="188" y2="96" stroke="#aaa" stroke-width="1.2" stroke-dasharray="3 2"/>
+            <line x1="156" y1="85" x2="188" y2="85" stroke="#aaa" stroke-width="1.2" stroke-dasharray="3 2"/>
+            <rect x="44" y="112" width="44" height="62" fill="none" stroke="#ccc" stroke-width="1.2" stroke-dasharray="4 2"/>
+          </svg>
+          <div id="cam-grid" class="cam-map-pins"></div>
+        </div>
+        <div class="cctv-audio-bar">
+          <div class="btn-row">
+            <button type="button" id="btn-scan-audio">SCAN AUDIO</button>
+            <button type="button" id="btn-mic-toggle">MIC: OFF</button>
+          </div>
+          <canvas id="mel-canvas" width="192" height="64" hidden></canvas>
+          <div id="scan-result" class="note">AUDIO IDLE</div>
+          <ul id="scan-reasons" class="reasons" hidden></ul>
+          <audio id="scan-audio" controls hidden></audio>
+          <div id="mic-status" class="note" hidden>MIC OFF</div>
+          <details id="diag-sec-inject">
+            <summary>PATROL TEST</summary>
+            <select id="inject-unit" aria-label="Animatronic unit">
+              <option value="UNIT-01">UNIT-01: Freddy</option>
+              <option value="UNIT-02">UNIT-02: Bonnie</option>
+              <option value="UNIT-03">UNIT-03: Lefty</option>
+              <option value="UNIT-04">UNIT-04: Mangle</option>
+            </select>
+            <button type="button" id="btn-inject-unit">ADVANCE</button>
+          </details>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<main id="terminal-shell" class="workspace" hidden>
   <aside class="control-rail">
     <section class="rail-group" id="throttle-group">
       <h2>Operations Throttle</h2>
@@ -73,6 +175,7 @@
     <div id="map-view">
       <div class="stage-head">
         <h2>3D Restaurant Wireframe: Coolant &amp; Air Pipelines</h2>
+        <button type="button" id="btn-term-back">Back to Office [Esc]</button>
         <span class="hint">Click a wireframe pump or turbine (or an alert) to zoom in and open its blueprint.</span>
         <div id="reroute-banner" class="banner" hidden></div>
       </div>
@@ -133,6 +236,28 @@
 
 <div id="hypoxia-veil" class="hypoxia-veil" aria-hidden="true"></div>
 
+<div id="tutorial-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="tut-title">
+  <div class="modal-card tut-card">
+    <h2 id="tut-title">Night 4: Controls &amp; Shift Menu</h2>
+    <p class="note">Survive 12 AM to 6 AM. Monitor coolant pumps (Temp), ventilation turbines (O2), and facility audio/doors.</p>
+    <dl class="stats-grid tut-keys">
+      <dt>Mouse Drag or A / D</dt><dd>Look across Office</dd>
+      <dt>Click Desk Screens or 2 / 3</dt><dd>Security CCTV / Diag Terminal</dd>
+      <dt>Q / V / E</dt><dd>Toggle Left Door / Vents / Right Door</dd>
+      <dt>Esc</dt><dd>Drop CCTV or Return to Office</dd>
+      <dt>Space</dt><dd>Start or Pause Shift</dd>
+      <dt>H</dt><dd>Toggle This Menu</dd>
+    </dl>
+    <div class="btn-row">
+      <button type="button" id="btn-tut-start" class="active">Begin Shift</button>
+      <button type="button" id="btn-tut-step">Step +1h</button>
+      <button type="button" id="btn-tut-freeze">Hold</button>
+      <button type="button" id="btn-tut-reset">Reset</button>
+      <a href="/lab" class="nav-link">Manual Lab</a>
+    </div>
+  </div>
+</div>
+
 <div id="debrief-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="debrief-title" hidden>
   <div class="modal-card">
     <h2 id="debrief-title">06:00 AM: Shift Survived</h2>
@@ -149,6 +274,8 @@
 <script src="/vendor/three.min.js"></script>
 <script src="/vendor/GLTFLoader.js"></script>
 <script src="/map3d.js"></script>
+<script src="/security3d.js"></script>
 <script src="/shift.js"></script>
+<script src="/security.js"></script>
 </body>
 </html>

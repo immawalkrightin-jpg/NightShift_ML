@@ -6,19 +6,14 @@ Built one submittable Night at a time: every Night has to make it to 6 AM with p
 
 ---
 
-## 1. Current Checkpoint (`v3.0`: Night 1 + Night 2 + Night 3 Live at 6 AM)
+## 1. Current Checkpoint (`v4.0`: Night 1 + Night 2 + Night 3 + Night 4 Live at 6 AM)
 
 ### Live in the Browser Right Now
-- **Maintenance Shift Terminal (`/`):**
-  - 36-tick night shift (`00:00` to `06:00`) juggling two coupled ML survival systems inside the restaurant:
-    - **Coolant Pumps -> Room Temperature (`Microsoft PdM`):** 4 held-out Nov-Dec 2015 pumps on two parallel loops (`Line A`: `PUMP-A1`, `PUMP-A2`; `Line B`: `PUMP-B1`, `PUMP-B2`) from `models/pdm_replay_pool.json` (`101 KB`).
-    - **Ventilation Turbines -> Oxygen (`NASA C-MAPSS FD001`):** 2 held-out unseen turbofan engines (`TURB-1`, `TURB-2`) from `models/cmapss/cmapss_replay_pool.json` (`67 KB`) driving Airflow (`ventilation_pct`), Oxygen (`oxygen_pct`, warning `<= 65%` with progressive `#hypoxia-veil`, `hypoxia_blackout <= 20%`), and Remaining Useful Life (`RUL` cycles).
-  - **3D Restaurant Wireframe Pipeline Map (`frontend/map3d.js`):** Renders the real pizzeria shell (`models/fnaf_pizzaria.glb`, filtered to 22 `world_geometry_*` meshes = `8,500` tris with textures stripped) carrying continuous Coolant and Air pipelines with shared-`EdgesGeometry` wireframes of the real Pump (`simple_centrifugal_pump_model.glb`) and Turbine (`turbine_dynamo.glb`) GLBs mounted inline. Flagged machines ping on the map without auto-popping.
-  - **Camera Zoom-In + Classic Dark-Blue CAD Blueprint:** Clicking any wireframe machine, callout pin, or left-rail alert smoothly zooms the 3D camera onto that unit and opens the dark-blue drafting-grid blueprint inspector (`#072052`, 24px/96px square grid) showing specs, failure docs, SHAP drivers, normal-band sparklines, and **only that single machine's GLB**, disposed on close to protect 4 GB GPU VRAM.
-  - **Replace / Overhaul vs. Glowing Pipeline Reroute:**
-    - **Timed Replace (Pumps) & Timed Overhaul (Turbines):** Takes the unit offline (`4`/`6` ticks for pumps at `$400`/`$1,500`; `5`/`7` ticks for turbines at `$600`/`$2,000`). Lower cooling or airflow pushes Room Temp toward `60 C` or Oxygen toward `20%` unless you throttle operations (`100%`, `60%`, `25% Lay Down`) or reroute. Fixing the right pump component or overhauling a turbine splices onto a real healthy baseline (`counterfactual_branched = True`), drops risk / restores RUL, and tracks ghost baseline savings. Swapping the wrong pump part logs `wrong_part` and leaves the fault climbing.
-    - **Contextual Coolant & Air Reroutes:** Tucked inside **Reroute Pipeline** until opened. Diverting Coolant (`Line A`/`B`) or Air (`Duct A`/`B`) lights up the rerouted 3D pipeline with glowing flow beads while doubling load (`2.0x`) and feeding real physical strain / accelerated wear straight into the backup machine's live LightGBM model.
-  - **Diagnostic Hold & Fault Injection:** Pause the shift clock on demand to inspect SHAP, counterfactual baselines, or inject pump/turbine faults cleanly.
+- **Three-Mode First-Person Control Room (`/`):**
+  - **1: First-Person Security Office (Default Landing View, `frontend/security3d.js`):** Full-viewport zero-scroll view (`100vw x 100vh`) seated behind the real rear guard desk (`Object_414`) inside `models/fnaf_ucn_map.glb` (`61.5K` tris) with two dark matte clickable desk monitors (**Left: Security CCTV**, **Right: Diagnostic Terminal**), classic FNaF top-right clock (`12 AM` to `6 AM`), minimal bottom-left vitals & power usage bars, `[H]` controls/shift menu, smooth mouse-drag / `A`/`D` pan, and **4 real built-in animatable office doors & vents** (`door2_90` Left Door `[Q]`, `door1_91` Right Door `[E]`, `vent_door1_92` Front Overhead Vent + `vent_door2_89` Side Floor Vent `[V]`) draining building Power (`power_pct`).
+  - **2: Security CCTV + Audio Threat ML (`ESC-50`, `frontend/security.js`):** 13 classic monochrome UCN cameras split cleanly across **`[FACILITY (8)]`** (`CAM_01` Left Hall, `CAM_02` Right Hall, `CAM_03` Show Stage, `CAM_04` Kitchen Audio-Only, `CAM_05` Main Hall, `CAM_06` Backroom, `CAM_07` Prize Corner, `CAM_08` Parts & East) and **`[VENTS (5)]`** (`VENT_01` Office Vent looking up the ramp, `VENT_02` West Trunk, `VENT_03` South Vent, `VENT_04` Mid-East Vent, `VENT_05` Side Floor Duct; `[Tab]` toggles layers). Tracks **4 animated FNaF AR animatronics** calibrated to matching `1.62 m` eye height (`Freddy Fazbear` & `Bonnie` starting together on `CAM_03` Show Stage, floor-only; `Lefty` starting `deactivated` in `CAM_06` Backroom with reversed-`Shutdown` mechanical wake-up & hybrid floor/vent routing; `Mangle` starting in `CAM_06` Backroom as a vent-only stalker) running a real-time **Walk -> Stop & Observe -> Decide** state machine. Includes the **Hallway Audio Scanner** (live CPU PyTorch 2D Mel-CNN inference on strictly unseen Fold-5 `ESC-50` WAVs with real `<audio>` playback + grayscale `32x48` Mel-spectrogram) and opt-in **Live Mic ("Don't Make a Sound")** WebAudio PCM recorder.
+  - **3: Diagnostic / Maintenance Terminal (`frontend/map3d.js`, `frontend/shift.js`):** Full 3D wireframe of `fnaf_ucn_map.glb` carrying Coolant pipelines down the Left/Right Corridors and Air Ducts through the real Center Overhead Vent, with inline real Pump (`Microsoft PdM`, Room Temp) and Turbine (`NASA C-MAPSS FD001`, Oxygen + hypoxia veil) wireframes, smooth camera zoom-in, classic dark-blue square-grid CAD blueprint inspector, timed Replace/Overhaul, glowing `2.0x` Pipeline Reroute strain, counterfactual baselines, and Diagnostic Hold.
+  - **VRAM Discipline (`4 GB Quadro M2000M`):** Only 1 WebGL scene renders at a time (Office/CCTV pauses Terminal; Terminal pauses Office/CCTV; Blueprint disposes on close). All 3 ML pipelines run on CPU (`0 MB` GPU VRAM).
 - **Manual Single-Machine Lab (`/lab`):** Standalone PdM diagnostic page with Sep-Oct recorded presets, CSV editing, synthetic fault generator, live ramp, and 3D pump inspection.
 
 ### Gate 0 Pivot Note (`archive_250k/`)
@@ -54,7 +49,20 @@ Engine-grouped 5-fold `GroupKFold` CV on `train_FD001.csv` (`73` strictly causal
 
 - **Official `test_FD001`:** RMSE **`16.30`** cycles (95% CI `13.94` to `18.80`; `15.17` capped), MAE **`12.23`** cycles (95% CI `10.26` to `14.67`), R² **`0.846`**, NASA PHM08 asymmetric score **`450.0`**, predict + SHAP p95 latency **`6.79 ms`** on CPU (`0 MB` GPU VRAM).
 
-See `reports/model_card.md` for full error slices, calibration choices, ablation numbers, and limitations for both models.
+### Model 3: Security Acoustic Threat Classifier (`ESC-50`, 20-Class / 3-Group Audio ML, Fold-5 Holdout)
+Official ESC-50 folds (`800` clips across 20 security-relevant classes, zero `src_file` overlap): 4-fold CV on Folds 1-4 (`640` clips), tested once on unseen Fold 5 (`160` clips).
+
+| Model (Official 4-Fold CV, Folds 1-4) | CV Macro-F1 | CV Accuracy | CV Threat PR-AUC | Fit Time |
+|---|---:|---:|---:|---:|
+| Dummy | `0.222` | `0.500` | `0.500` | `0.02 s` |
+| SVM (RBF, 92 MFCC/spectral) | `0.686` | `0.728` | `0.900` | `0.47 s` |
+| LightGBM (92 MFCC/spectral) | `0.688` | `0.728` | `0.927` | `4.51 s` |
+| Random Forest (92 MFCC/spectral) | `0.692` | `0.727` | `0.920` | `1.68 s` |
+| **PyTorch 2D Mel-CNN (`23.7K` params)** | **`0.736`** | **`0.770`** | **`0.943`** | `212.5 s` |
+
+- **Strictly Unseen Fold 5 (`160` clips):** `PyTorch_MelCNN` (`101 KB` `.pt`) Threat PR-AUC **`0.954`** (95% CI `0.920` to `0.979`), Macro-F1 `0.669`, Accuracy `0.725`; `RandomForest` (MFCC) Threat PR-AUC `0.922`, Macro-F1 `0.747`, Accuracy `0.769`; 20-class `SVC` cue tagger Accuracy `0.569` (11.4x lift); CPU p95 latency **`91.6 ms`** (`0 MB` GPU VRAM).
+
+See `reports/model_card.md` for full error slices, calibration choices, ablation numbers, and limitations for all three models.
 
 ---
 
@@ -63,8 +71,10 @@ See `reports/model_card.md` for full error slices, calibration choices, ablation
 Runtime logs stay outside the browser so every claim can be audited in pandas or Excel:
 - `inference_log.csv`: every `/predict` call (probability, tier, top SHAP driver, top component, latency, warnings).
 - `maintenance_events.csv`: every replace, overhaul, wrong-part swap, breakdown/stall, and pipeline reroute (`risk_before`, `risk_after`, `backup_load_mult`, `cost_delta`, `baseline_failure_tick`, `net_saved`).
-- `shift_telemetry.csv`: per-tick `room_temp_c`, `cooling_pct`, `throttle_pct`, `production_score`, pump counts, reroute line, `oxygen_pct`, and `turbines_online`.
-- `shift_summaries.jsonl`: one JSON record per finished shift (6 AM survival or cause of failure, prevented breakdowns/stalls, false alarms, wrong-part swaps, actual vs. baseline cost, net saved).
+- `shift_telemetry.csv`: per-tick `room_temp_c`, `cooling_pct`, `throttle_pct`, `production_score`, pump counts, reroute line, `oxygen_pct`, `turbines_online`, and `power_pct`.
+- `security_incidents.csv`: every camera audio scan, live-mic lure, door block, animatronic advance, and breach (`ml_group`, `ml_cue`, `threat_prob`, `door_closed`, `power_pct`).
+- `player_sessions.csv`: per-tick & per-action shift state snapshots (`power_pct`, `room_temp_c`, `oxygen_pct`, `active_view`, `active_cam`, doors, all 4 animatronic locations, flagged machines, `player_action`) collected for Night 6 Custom Night training.
+- `shift_summaries.jsonl`: one JSON record per finished shift (6 AM survival or cause of failure, prevented breakdowns/stalls, door blocks, min power/oxygen, actual vs. baseline cost, net saved).
 
 ---
 
@@ -75,7 +85,7 @@ NightShift_ML/
   data/
     pdm/                 5 Microsoft PdM CSVs (gitignored)
     cmapss/              NASA C-MAPSS FD001-FD004 CSVs (gitignored)
-    esc50/               ESC-50 archive (gitignored, queued for Night 4)
+    esc50/               ESC-50 archive (gitignored, 2,000 clips)
     logs/                Runtime CSV/JSONL audit logs (gitignored)
   notebooks/
     machine_failure_early_warning.ipynb
@@ -88,17 +98,20 @@ NightShift_ML/
     cmapss_features.py   Causal C-MAPSS feature builder + NASA score + SHAP narration
     train_cmapss.py      C-MAPSS FD001 benchmark, tuning, figures & replay pool export
     turbine_sim.py       Ventilation turbine + Oxygen subsystem (TURB-1, TURB-2)
-    sim_engine.py        PlantSimulator (Room Temp, Oxygen, reroutes, counterfactuals)
+    audio_features.py    ESC-50 92 MFCC/spectral + log-Mel + SmallMelCNN (PyTorch)
+    train_audio.py       ESC-50 5-model official-fold benchmark + Fold-5 replay pool
+    security_sim.py      UCN cameras, 4 animatronics, 3 doors/vents, audio scanner & logs
+    sim_engine.py        PlantSimulator (Room Temp, Oxygen, Security, counterfactuals)
     reason_codes.py      Groups PdM SHAP log-odds into operator messages
-    app.py               FastAPI server (/, /lab, /predict, /sim/*, /cmapss/schema, GLBs)
+    app.py               FastAPI server (/, /lab, /predict, /predict/audio, /sim/*, GLBs)
   frontend/
-    shift.html, shift.css, shift.js, map3d.js   Maintenance Shift Terminal + 3D map/CAD (/)
-    index.html, styles.css, app.js              Manual Single-Machine Lab (/lab)
-    assets/manifest.json                        GLB manifest (zero code-generated 3D models)
-    vendor/                                     Local Three.js r128 + GLTFLoader (100% offline)
-  models/                Exported PdM + C-MAPSS joblib models, replay pools, GLB assets
+    shift.html, shift.css, shift.js, map3d.js, security3d.js, security.js   3-View Control Room (/)
+    index.html, styles.css, app.js                                          Manual Lab (/lab)
+    assets/manifest.json                                                    7 real GLB assets
+    vendor/                                                                 Local Three.js r128
+  models/                Exported PdM + C-MAPSS + Audio models, Fold-5 WAVs, 7 GLB assets
   reports/               CSVs, figures/, model_card.md
-  tests/                 test_features.py, test_api.py, test_sim.py, test_cmapss.py (41 passing)
+  tests/                 test_features.py, test_api.py, test_sim.py, test_cmapss.py, test_audio.py (53 passing)
   archive_250k/          Failed first dataset Gate 0 evidence
 ```
 
@@ -119,9 +132,10 @@ Set-Location ..
 .venv\Scripts\python.exe src\make_presets.py
 .venv\Scripts\python.exe src\build_replay_pool.py
 .venv\Scripts\python.exe src\train_cmapss.py
+.venv\Scripts\python.exe src\train_audio.py
 
-# 3. Run automated checks (41/41 passing)
-.venv\Scripts\python.exe -m pytest -v
+# 3. Run automated checks (53/53 passing)
+.venv\Scripts\python.exe -m pytest tests -v
 
 # 4. Launch locally (works 100% offline)
 .venv\Scripts\python.exe -m uvicorn app:app --app-dir src --host 127.0.0.1 --port 8000
@@ -139,6 +153,6 @@ Set-Location ..
 | **Night 1 (`v1.0`)** | Clean PdM pipeline, calibrated `comp1`-`comp4`, offline SCADA `/lab`, leakage & parity tests, `inference_log.csv` | **Done (22/22 green)** |
 | **Night 2 (`v2.0`)** | 3D wireframe coolant map, on-demand CAD blueprint inspector, timed Replace vs. Pipeline Reroute 2x strain, Room Temp, counterfactual logs | **Done (32/32 green)** |
 | **Night 3 (`v3.0`)** | NASA C-MAPSS `FD001` RUL regression + Oxygen + full `fnaf_pizzaria.glb` wireframe pipeline map (inline Pump/Turbine wireframes, camera zoom-in, glowing reroute, dark-blue CAD grid) | **Done (41/41 green)** |
-| **Night 4 (`v4.0`)** | Security Office + FNaF CCTV cameras + animatronics + `ESC-50` audio threat scanner / live mic | Queued |
+| **Night 4 (`v4.0`)** | Zero-scroll First-Person UCN Office (`fnaf_ucn_map.glb`, real rear guard desk, 4 sliding doors/vents), 13 UCN CCTV cams (`8` Facility + `5` Real Vents) + 4 calibrated FNaF AR rigs (Walk/Observe/Decide + Lefty wake-up) + `ESC-50` PyTorch Mel-CNN Audio Scanner & Live Mic | **Done (53/53 green)** |
 | **Night 5 (`v5.0`)** | Webcam emotion director (`RAF-DB` MobileNetV2 trained on Colab, CPU inference locally) | Queued |
 | **Night 6 (`v6.0`)** | Custom Night stretch: tabular player-action predictor trained on `data/logs/player_sessions.csv` | Stretch |
