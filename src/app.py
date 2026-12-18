@@ -117,6 +117,10 @@ def shift_script():
 def map3d_script():
     return FileResponse(FRONT / "map3d.js", media_type="text/javascript")
 
+@app.get("/audio_fx.js")
+def audio_fx_script():
+    return FileResponse(FRONT / "audio_fx.js", media_type="text/javascript")
+
 @app.get("/security3d.js")
 def security3d_script():
     path = FRONT / "security3d.js"
@@ -310,13 +314,24 @@ class CamReq(Strict):
                     "VENT_01", "VENT_02", "VENT_03", "VENT_04", "VENT_05"]
 
 class UnitReq(Strict):
-    unit_id: Literal["UNIT-01", "UNIT-02", "UNIT-03", "UNIT-04"]
+    unit_id: Literal["UNIT-01", "UNIT-02", "UNIT-03", "UNIT-04", "UNIT-05", "UNIT-06"]
+
+class NightReq(Strict):
+    night: Literal[1, 2, 3, 4]
+
+class SnareReq(Strict):
+    cam_id: Literal["VENT_02", "VENT_03", "VENT_04"] | None = None
+
+class RLToggleReq(Strict):
+    enabled: bool
 
 ANIMATRONIC_FILES = {
     1: "freddy_fazbear__fnaf_ar_special_delivery.glb",
     2: "bonnie__fnaf_ar_special_delivery.glb",
     3: "lefty_2019_beta_-_fnaf_ar_special_delivery.glb",
     4: "mangle_-_fnaf_ar_special_delivery.glb",
+    5: "chica__fnaf_ar_special_delivery.glb",
+    6: "fnaf_help_wanted__nightmare_foxy.glb",
 }
 
 @app.get("/animatronic_{slot}.glb")
@@ -402,3 +417,113 @@ async def sim_security_mic(req: FastAPIRequest):
 @app.post("/sim/security/inject")
 def sim_security_inject(req: UnitReq):
     return _call(_sim().inject_security_threat, req.unit_id)
+
+@app.post("/sim/security/night")
+def sim_security_night(req: NightReq):
+    return _call(_sim().set_night, req.night)
+
+@app.post("/sim/security/snare")
+def sim_security_snare(req: SnareReq):
+    return _call(_sim().set_vent_snare, req.cam_id)
+
+@app.post("/sim/security/pulse")
+def sim_security_pulse(req: CamReq):
+    return _call(_sim().trigger_pulse, req.cam_id)
+
+@app.get("/rl/schema")
+def rl_schema():
+    s_path = M / "rl" / "schema.json"
+    if not s_path.exists():
+        raise HTTPException(503, "rl planning policies not trained")
+    out = json.loads(s_path.read_text(encoding="utf-8"))
+    m_path = M / "rl" / "metadata.json"
+    if m_path.exists():
+        out["metadata"] = json.loads(m_path.read_text(encoding="utf-8"))
+    return out
+
+@app.post("/sim/security/rl")
+def sim_security_rl(req: RLToggleReq):
+    return _call(_sim().set_rl_enabled, req.enabled)
+
+
+# ---- Night 5: webcam emotion vision ----
+import base64
+
+_emotion_clf = None
+
+
+def _emotion():
+    global _emotion_clf
+    if not (M / "emotion" / "emotion_cnn.pt").exists():
+        raise HTTPException(503, "emotion vision model not trained")
+    if _emotion_clf is None:
+        from emotion_vision import EmotionVisionClassifier
+        _emotion_clf = EmotionVisionClassifier(M / "emotion")
+    return _emotion_clf
+
+
+async def _read_image_payload(req: FastAPIRequest, default_require_face: bool = False) -> tuple[bytes, bool]:
+    flag = req.query_params.get("require_face")
+    if flag is not None and flag.strip().lower() in ("1", "true", "yes"):
+        require_face = True
+    elif flag is not None and flag.strip().lower() in ("0", "false", "no"):
+        require_face = False
+    else:
+        require_face = default_require_face
+    if req.headers.get("content-type", "").startswith("application/json"):
+        try:
+            data = await req.json()
+            b64 = data["image_b64"]
+            if not isinstance(b64, str):
+                raise TypeError("image_b64 must be a string")
+            if "base64," in b64:
+                b64 = b64.split("base64,", 1)[1]
+            raw = base64.b64decode(b64, validate=True)
+            if "require_face" in data:
+                require_face = bool(data["require_face"])
+        except (ValueError, KeyError, TypeError):
+            raise HTTPException(400, "invalid or empty image payload")
+    else:
+        raw = await req.body()
+    if len(raw) < 64:
+        raise HTTPException(400, "invalid or empty image payload")
+    return raw, require_face
+
+
+@app.get("/emotion/schema")
+def emotion_schema():
+    s_path = M / "emotion" / "schema.json"
+    if not s_path.exists():
+        raise HTTPException(503, "emotion vision model not trained")
+    out = json.loads(s_path.read_text(encoding="utf-8"))
+    m_path = M / "emotion" / "metadata.json"
+    if m_path.exists():
+        out["metadata"] = json.loads(m_path.read_text(encoding="utf-8"))
+    out["model_ready"] = (M / "emotion" / "emotion_cnn.pt").exists()
+    return out
+
+
+@app.post("/predict/emotion")
+async def predict_emotion(req: FastAPIRequest):
+    raw, require_face = await _read_image_payload(req, default_require_face=False)
+    try:
+        return _emotion().predict(raw, require_face=require_face)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/sim/security/emotion")
+async def sim_security_emotion(req: FastAPIRequest):
+    raw, require_face = await _read_image_payload(req, default_require_face=True)
+    try:
+        res = _emotion().predict(raw, require_face=require_face)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    prev = float(_security().emotion_modifier)
+    if res["face_detected"]:
+        blended = round(0.60 * prev + 0.40 * float(res["emotion_modifier"]), 3)
+    else:
+        blended = round(0.75 * prev + 0.25 * 1.0, 3)
+    state = _call(_sim().set_emotion_modifier, blended, res["emotion"])
+    res["smoothed_modifier"] = blended
+    return {"emotion": res, "state": state}

@@ -1,0 +1,51 @@
+{
+  "features": [
+    "power_pct_norm",
+    "tick_progress",
+    "route_progress",
+    "at_door",
+    "target_door_closed",
+    "other_doors_closed_frac",
+    "watched_on_cctv",
+    "cctv_active",
+    "snare_on_route",
+    "snare_on_alt_route",
+    "feint_used",
+    "route_pick_norm",
+    "noise_aggression_norm",
+    "power_drain_norm"
+  ],
+  "actions": [
+    "advance",
+    "hold",
+    "reroute",
+    "feint",
+    "retreat"
+  ],
+  "units": {
+    "UNIT-01": {
+      "name": "Freddy Fazbear",
+      "slug": "freddy",
+      "checkpoint": "freddy_dqn.pt"
+    },
+    "UNIT-03": {
+      "name": "Lefty",
+      "slug": "lefty",
+      "checkpoint": "lefty_dqn.pt"
+    },
+    "UNIT-04": {
+      "name": "Mangle",
+      "slug": "mangle",
+      "checkpoint": "mangle_dqn.pt"
+    }
+  },
+  "guard_archetypes": [
+    "balanced_guard",
+    "door_camper",
+    "cam_watcher",
+    "snare_specialist"
+  ],
+  "obs_dim": 14,
+  "act_dim": 5,
+  "hidden_dim": 64
+}

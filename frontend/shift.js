@@ -235,16 +235,53 @@ function paintBlueprint() {
 
 /* ---------- debrief + playback ---------- */
 function openDebrief(s) {
-  const t = s.totals;
-  $("debrief-title").textContent = s.status === "survived" ? "06:00 AM: Shift Survived" : "Shift Failed" + (s.cause ? ": " + s.cause.replace(/_/g, " ") : "");
+  const t = s.totals || {};
+  const survived = s.status === "survived";
+  const curN = Number((s.security && s.security.night) || 1);
+  const modal = $("debrief-modal");
   const rows = [["Prevented failures", t.prevented_failures], ["Breakdowns", t.breakdowns], ["Wrong-part swaps", t.wrong_part_swaps], ["Prevented stalls", t.prevented_stalls],
     ["Turbine stalls", t.turbine_stalls], ["Door blocks", t.door_blocks || 0], ["Min power", Number(t.min_power_pct == null ? 100 : t.min_power_pct).toFixed(1) + "%"],
     ["Min oxygen", Number(t.min_oxygen_pct).toFixed(1) + "%"], ["Max temp", t.max_temp_c + " C"],
     ["Actual cost", "$" + t.actual_cost], ["Baseline cost", "$" + t.baseline_cost], ["Net saved", "$" + t.net_saved]];
   $("debrief-stats").innerHTML = rows.map((r) => "<dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd>").join("");
-  $("debrief-modal").hidden = false;
+  if ($("debrief-log-wrap")) $("debrief-log-wrap").hidden = true;
+  if ($("end-sixam")) $("end-sixam").hidden = !survived;
+  if ($("end-gameover")) $("end-gameover").hidden = survived;
+  if (survived) {
+    $("debrief-title").textContent = "06:00 AM: Shift Survived";
+    if ($("end-sub")) $("end-sub").textContent = curN >= 4 ? "ALL 4 NIGHTS COMPLETE" : "NIGHT " + curN + " COMPLETE";
+    if ($("end-summary-line")) {
+      const saved = (t.prevented_failures || 0) + (t.prevented_stalls || 0);
+      const minPwr = Math.round(t.min_power_pct == null ? 100 : t.min_power_pct);
+      $("end-summary-line").textContent = (t.door_blocks || 0) + " BLOCKS | " + saved + " PREVENTED | " + minPwr + "% MIN PWR | $" + (t.net_saved || 0) + " SAVED";
+    }
+    if ($("btn-debrief-reset")) $("btn-debrief-reset").textContent = curN >= 4 ? "Play Night 4 Again" : "Replay Night " + curN;
+  } else {
+    const bu = s.security && s.security.breach_unit;
+    const bName = bu && s.security.units && s.security.units[bu] ? s.security.units[bu].name : "";
+    $("debrief-title").textContent = bName ? "BREACH: " + bName : (s.cause ? s.cause.replace(/_/g, " ") : "Shift Failed");
+    if ($("btn-debrief-reset")) $("btn-debrief-reset").textContent = "Retry Night " + curN;
+  }
+  const nextBtn = $("btn-debrief-next");
+  if (nextBtn) {
+    const canNext = survived && curN < 4;
+    nextBtn.hidden = !canNext;
+    if (canNext) nextBtn.textContent = "Proceed to Night " + (curN + 1);
+  }
+  modal.classList.remove("rolling", "is-fail");
+  modal.hidden = false;
+  void modal.offsetWidth;
+  modal.classList.add(survived ? "rolling" : "is-fail");
+  if (window.NightAudio) {
+    if (survived && window.NightAudio.playSixAmChime) window.NightAudio.playSixAmChime();
+    else if (!survived && window.NightAudio.playGameOverStatic) window.NightAudio.playGameOverStatic();
+  }
 }
 function stopPlay() { clearInterval(S.timer); S.timer = null; $("btn-play").textContent = "Start Shift"; }
+function startPlay() {
+  if (S.timer || !S.s || S.s.frozen || S.s.status !== "running") return;
+  S.timer = setInterval(() => step(false), 3500); $("btn-play").textContent = "Pause";
+}
 async function step(force) { await act("/sim/step", { force: !!force }); }
 
 function bind() {
@@ -252,8 +289,7 @@ function bind() {
   $("bp-comp-select").innerHTML = opts; $("inject-comp").innerHTML = opts;
   $("btn-play").onclick = () => {
     if (S.timer) return stopPlay();
-    if (!S.s || S.s.frozen || S.s.status !== "running") return;
-    S.timer = setInterval(() => step(false), 2500); $("btn-play").textContent = "Pause";
+    startPlay();
   };
   $("btn-step").onclick = () => step(true);
   $("btn-freeze").onclick = () => act("/sim/freeze", { frozen: !(S.s && S.s.frozen) });
@@ -277,7 +313,7 @@ function bind() {
     if (S.bp.kind === "turbine") act("/sim/turbines/" + encodeURIComponent(S.bp.id) + "/inject", {});
     else act("/sim/inject", { pump_id: S.bp.id, comp: $("inject-comp").value });
   };
-  $("btn-debrief-reset").onclick = () => $("btn-reset").onclick();
+  $("btn-debrief-reset").onclick = async () => { await $("btn-reset").onclick(); startPlay(); };
   $("btn-debrief-close").onclick = () => { $("debrief-modal").hidden = true; };
 }
 
@@ -294,7 +330,7 @@ async function boot() {
     if ($("terminal-shell") && !$("terminal-shell").hidden) S.map.start();
   } else $("map-loading").textContent = "3D map module missing";
   window.NightShift = {
-    api, act, applyState, openDebrief,
+    api, act, applyState, openDebrief, startPlay, stopPlay,
     getState: () => S.s,
     getManifest: () => S.manifest,
     setTerminalActive(active) {

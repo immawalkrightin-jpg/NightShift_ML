@@ -187,9 +187,9 @@ class TurbineSubsystem:
                 events.append(("turbine_stall", t["turbine_id"], t["predicted_rul"], 0.0, STALL_COST))
         self._recompute_loads()
         demand = 100.0 * (0.5 + 0.5 * (throttle_pct / 100.0))
-        delta = (self.ventilation_pct - demand) * 0.22
+        delta = (self.ventilation_pct - demand) * 0.13
         if self.ventilation_pct >= demand:
-            delta = max(delta, 0.0) + 4.0
+            delta = max(delta, 0.0) + 4.5
         self.oxygen_pct = float(np.clip(self.oxygen_pct + delta, 0.0, 100.0))
         self.min_oxygen_pct = min(self.min_oxygen_pct, self.oxygen_pct)
         self.oxygen_warning = self.oxygen_pct <= 65.0

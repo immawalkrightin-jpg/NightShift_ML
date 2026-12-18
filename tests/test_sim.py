@@ -18,6 +18,7 @@ def sim_client(tmp_path, monkeypatch):
     monkeypatch.setenv("LOG_DIR", str(tmp_path))
     monkeypatch.setenv("INFERENCE_LOG", str(tmp_path / "inference_log.csv"))
     client = TestClient(app)
+    assert client.post("/sim/security/night", json={"night": 1}).status_code == 200
     assert client.post("/sim/reset").status_code == 200
     yield client, tmp_path
 

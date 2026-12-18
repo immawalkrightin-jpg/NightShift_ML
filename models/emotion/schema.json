@@ -1,0 +1,33 @@
+{
+  "model_name": "MobileNetV2_RAFDB",
+  "emotions": [
+    "surprise",
+    "fear",
+    "disgust",
+    "happy",
+    "sad",
+    "angry",
+    "neutral"
+  ],
+  "img_size": 224,
+  "imagenet_mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "imagenet_std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "temperature": 0.9215,
+  "emotion_modifiers": {
+    "fear": 1.6,
+    "surprise": 1.45,
+    "angry": 1.2,
+    "sad": 1.15,
+    "disgust": 1.1,
+    "neutral": 1.0,
+    "happy": 0.8
+  }
+}

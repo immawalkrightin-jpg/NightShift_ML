@@ -323,7 +323,7 @@ class PlantSimulator:
         self._log_event(action, p["pump_id"], comp, p["risk_before_replace"], p["failure_probability_24h"], 0.0)
 
     def _heat(self):
-        net = 6.0 * (self.throttle_pct / 100.0) - 6.0 * (self.cooling_pct / 100.0)
+        net = 3.8 * (self.throttle_pct / 100.0) - 4.0 * (self.cooling_pct / 100.0)
         if net > 0:
             self.room_temp_c += net
         else:
@@ -333,7 +333,7 @@ class PlantSimulator:
         self.production_score += round(self.throttle_pct * (self.cooling_pct / 100.0) * 0.1, 2)
 
     # ------------------------------------------------------------------ public API
-    def reset(self):
+    def reset(self, night=None):
         with self._lock:
             chosen = sorted(self._episodes, key=lambda e: e["pump_id"])[:4]
             self.shift_id, self.tick, self.clock = uuid.uuid4().hex[:8], 0, "00:00"
@@ -349,7 +349,8 @@ class PlantSimulator:
             if self.turbines:
                 self.turbines.reset()
             if self.security:
-                self.security.reset(self.shift_id)
+                use_night = self.security.night if night is None else int(night)
+                self.security.reset(self.shift_id, night=use_night)
             self.pumps = {}
             for ep in chosen:
                 tl = ep["timeline"]
@@ -392,6 +393,10 @@ class PlantSimulator:
             if self.security:
                 for action, uid, detail in self.security.step(self.tick, self.clock):
                     self._log_event(action, uid, detail)
+                if getattr(self.security, "chica_kitchen_heat", False):
+                    self.room_temp_c += 1.0
+                    self.totals["max_temp_c"] = round(max(self.totals["max_temp_c"], self.room_temp_c), 2)
+                    self.thermal_warning = self.room_temp_c >= 45.0
                 self.totals["door_blocks"] = self.security.door_blocks
                 self.totals["min_power_pct"] = round(self.security.min_power_pct, 2)
             self._update_net()
@@ -549,6 +554,31 @@ class PlantSimulator:
     def set_emotion_modifier(self, mod, label="neutral"):
         with self._lock:
             self._require_security().set_emotion_modifier(mod, label)
+            return self.state()
+
+    def set_night(self, night):
+        with self._lock:
+            sec = self._require_security()
+            if night not in (1, 2, 3, 4):
+                raise ValueError(f"Unknown night: {night}")
+            sec.night = int(night)
+            return self.reset(night=int(night))
+
+    def set_vent_snare(self, cam_id):
+        with self._lock:
+            self._require_security().set_vent_snare(cam_id)
+            self._log_player(f"snare_{cam_id or 'off'}")
+            return self.state()
+
+    def trigger_pulse(self, cam_id):
+        with self._lock:
+            res = self._require_security().trigger_pulse(cam_id, self.tick, self.clock)
+            self._log_player(f"pulse_{cam_id}")
+            return {"pulse": res, "state": self.state()}
+
+    def set_rl_enabled(self, enabled):
+        with self._lock:
+            self._require_security().set_rl_enabled(enabled)
             return self.state()
 
     def state(self):

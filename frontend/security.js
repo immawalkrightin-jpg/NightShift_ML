@@ -15,13 +15,88 @@
 
   let S3D = null;
   let state = null;
-  let view = "office";
+  let view = "title";
+  let assetsReady = false;
+  let titleNight = clamp(Number((() => { try { return localStorage.getItem("nightshift_night"); } catch (e) { return null; } })()) || 1, 1, 4);
+  let bootDotTimer = 0;
   let camLayer = "floor";
+  let callPlayedShift = "";
+  let prevDoorAlerts = new Set();
+  let prevFoxySlams = 0;
+  let prevRampage = false;
+  let panicAlert = false;
+  const audio = () => window.NightAudio || null;
+
+  function saveNight(n) { try { localStorage.setItem("nightshift_night", String(n)); } catch (e) {} }
+  function syncTitleNight() {
+    if ($("title-night-label")) $("title-night-label").textContent = "Night " + titleNight;
+    if ($("btn-title-cont")) $("btn-title-cont").textContent = "Play Night " + titleNight;
+    saveNight(titleNight);
+    if (S3D && S3D.setTitleNight) S3D.setTitleNight(titleNight);
+  }
+  function unlockTitleAudio() {
+    const a = audio();
+    if (!a || view !== "title") return;
+    if (a.setMusicMode) a.setMusicMode("title");
+    a.start();
+  }
+
+  function cycleShader() {
+    if (!S3D || !S3D.getShader || !S3D.setShader) return;
+    const cur = S3D.getShader();
+    const next = S3D.setShader(cur.index + 1);
+    if ($("btn-tut-shader")) $("btn-tut-shader").textContent = "Shader: " + next.name;
+    if (audio() && audio().playMenuTick) audio().playMenuTick();
+  }
+
+  function clearCallUI() {
+    panicAlert = false;
+    $("btn-mute-call").hidden = true;
+    $("phone-sub").hidden = true;
+    $("phone-sub").classList.remove("urgent");
+    $("phone-sub").textContent = "";
+    if (state && state.status === "running") onState(state);
+  }
+  function startNightCall(night) {
+    const a = audio();
+    if (!a) return;
+    a.start();
+    callPlayedShift = (state && state.shift_id) || ("n" + night);
+    $("btn-mute-call").hidden = false;
+    a.playPhoneCall(night, {
+      onLine(text, urgent) {
+        const el = $("phone-sub");
+        el.textContent = text;
+        el.classList.toggle("urgent", Boolean(urgent));
+        el.hidden = false;
+      },
+      onEnd: clearCallUI,
+      onPanicStart() {
+        panicAlert = true;
+        const strip = $("office-alert-strip");
+        strip.textContent = "LEFT HALL: RAPID FOOTSTEPS! PRESS Q TO SLAM LEFT DOOR!";
+        strip.hidden = false;
+      },
+      onFoxySlam() {
+        panicAlert = false;
+        if (S3D && S3D.shake) S3D.shake(0.65);
+        if (state && state.status === "running") onState(state);
+      }
+    });
+  }
+  function toggleAudioMute() {
+    const a = audio();
+    if (!a) return;
+    const m = a.toggleMute();
+    $("btn-audio-mute").textContent = m ? "[M] SFX: OFF" : "[M] SFX: ON";
+    if ($("btn-tut-sfx")) $("btn-tut-sfx").textContent = m ? "Audio & Music: OFF" : "Audio & Music: ON";
+  }
   let panHint = 0;
   let rendering = false;
   let jumping = false;
   let scanKey = "";
   let mic = null;
+  let webcam = null;
 
   const sec = () => (state && state.security) || null;
   const units = (s) => Object.values((s && s.units) || {});
@@ -44,6 +119,8 @@
     view = next;
     document.querySelectorAll("[data-view]").forEach((b) =>
       b.classList.toggle("active", b.dataset.view === next));
+    if ($("title-screen")) $("title-screen").hidden = next !== "title";
+    if ($("fnaf-hud")) $("fnaf-hud").hidden = next === "title" || next === "terminal";
     $("security-stage").hidden = next === "terminal";
     $("terminal-shell").hidden = next !== "terminal";
     $("term-topbar").hidden = next !== "terminal";
@@ -53,6 +130,7 @@
     $("crt-overlay").hidden = next !== "cctv";
     $("sec-viewport").classList.toggle("cctv-mode", next === "cctv");
     if (next !== "cctv") $("scan-audio").pause();
+    if (next === "title" && audio() && audio().setMusicMode) audio().setMusicMode("title");
     if (S3D) {
       S3D.setView(next);
       const wanted = next !== "terminal";
@@ -67,9 +145,9 @@
   }
 
   function switchView(next) {
-    if (jumping || !["office", "cctv", "terminal"].includes(next)) return;
+    if (jumping || !["title", "office", "cctv", "terminal"].includes(next)) return;
     applyViewUI(next);
-    act("/sim/security/view", { view: next });
+    if (next !== "title") act("/sim/security/view", { view: next });
   }
 
   function pan(delta) {
@@ -81,7 +159,13 @@
   function toggleDoor(side) {
     const s = sec();
     if (!s || s.power_outage || jumping) return;
-    act("/sim/security/door", { side, closed: !s[side + "_door_closed"] });
+    const want = !s[side + "_door_closed"];
+    if (audio()) {
+      audio().start();
+      audio().playDoor(want);
+      if (side === "left" && want) audio().notifyLeftDoorClosed();
+    }
+    act("/sim/security/door", { side, closed: want });
   }
 
   function onAlertClick() {
@@ -117,9 +201,70 @@
   }
 
   function selectCamera(camId) {
+    if (audio()) { audio().start(); audio().playCamSwitch(); }
     if (S3D) S3D.setCamera(camId);
     act("/sim/security/camera", { cam_id: camId });
   }
+
+  function renderDefenseBtn(s) {
+    const btn = $("btn-cam-defense");
+    const cam = s && s.cameras && s.cameras[s.active_cam];
+    if (!btn || !cam) return;
+    if (cam.layer === "vent") {
+      const canSnare = ["VENT_02", "VENT_03", "VENT_04"].includes(s.active_cam);
+      const armed = s.vent_snare === s.active_cam;
+      btn.disabled = !canSnare || Boolean(s.power_outage);
+      btn.classList.toggle("active", armed);
+      btn.textContent = !canSnare ? "NO SNARE SLOT" : armed ? "SNARE ACTIVE (CLEAR)" : "SET VENT SNARE";
+    } else {
+      const cd = Number(s.pulse_cooldown || 0);
+      btn.classList.remove("active");
+      btn.disabled = Boolean(s.power_outage) || cd > 0;
+      btn.textContent = cd > 0 ? "PULSE RECHARGING (" + cd + ")" : "SONIC PULSE (-1% PWR)";
+    }
+  }
+
+  async function onDefenseClick() {
+    const s = sec();
+    if (!s) return;
+    const cam = s.cameras && s.cameras[s.active_cam];
+    if (!cam) return;
+    if (audio()) audio().start();
+    if (cam.layer === "vent") {
+      if (!["VENT_02", "VENT_03", "VENT_04"].includes(s.active_cam)) return;
+      const nextSnare = s.vent_snare === s.active_cam ? null : s.active_cam;
+      if (audio()) audio().playSnare();
+      await act("/sim/security/snare", { cam_id: nextSnare });
+    } else {
+      if (audio()) audio().playPulse();
+      const res = await window.NightShift.api("/sim/security/pulse", "POST", { cam_id: s.active_cam });
+      if (res && res.state) {
+        const hits = (res.pulse && res.pulse.repelled) || [];
+        $("scan-result").textContent = hits.length ? "PULSE REPELLED: " + hits.join(", ") : "PULSE FIRED: ROOM CLEAR";
+        window.NightShift.applyState(res.state);
+      }
+    }
+  }
+
+  async function launchNight(n) {
+    if (!assetsReady) return;
+    titleNight = clamp(Number(n) || 1, 1, 4);
+    syncTitleNight();
+    prevRampage = false;
+    if (audio()) { if (audio().setMusicMode) audio().setMusicMode("game"); audio().start(); audio().muteCall(); }
+    clearCallUI();
+    if (window.NightShift.stopPlay) window.NightShift.stopPlay();
+    callPlayedShift = "";
+    const res = await act("/sim/security/night", { night: titleNight });
+    if (!res) return;
+    setMenuOpen(false);
+    applyViewUI("office");
+    act("/sim/security/view", { view: "office" });
+    if (window.NightShift.startPlay) window.NightShift.startPlay();
+    if (state && sec()) renderFnafHud(state, sec());
+    startNightCall(titleNight);
+  }
+  const selectNight = launchNight;
 
   function renderCameras(s) {
     const grid = $("cam-grid");
@@ -134,7 +279,7 @@
         btn.addEventListener("click", () => selectCamera(id));
         grid.appendChild(btn);
       }
-      btn.textContent = id.replace("VENT_", "VNT ").replace("_", " ");
+      btn.textContent = id.replace("VENT_", "VNT ").replace("_", " ") + (id === s.vent_snare ? " *" : "");
       btn.hidden = (cam.layer || "floor") !== camLayer;
       btn.title = cam.name || id;
       if (Array.isArray(cam.map_xy) && cam.map_xy.length === 2) {
@@ -315,6 +460,107 @@
     }
   }
 
+  function syncWebcamUI(label, tier) {
+    if ($("btn-webcam-toggle")) {
+      $("btn-webcam-toggle").classList.toggle("active", Boolean(webcam));
+      $("btn-webcam-toggle").textContent = webcam ? "[C] CAM: ON" : "[C] CAM: OFF";
+    }
+    if ($("btn-tut-webcam")) $("btn-tut-webcam").textContent = webcam ? "Webcam Emotion: ON" : "Webcam Emotion: OFF";
+    if ($("hud-emotion")) $("hud-emotion").hidden = !webcam;
+    if ($("hud-emo-val") && label) {
+      $("hud-emo-val").textContent = label;
+      $("hud-emo-val").className = "tier-" + (tier || "good");
+    }
+  }
+
+  function stopWebcam(note) {
+    if (webcam) {
+      clearInterval(webcam.timer);
+      if (webcam.stream) webcam.stream.getTracks().forEach((t) => t.stop());
+      if ($("webcam-video")) $("webcam-video").srcObject = null;
+      webcam = null;
+    }
+    syncWebcamUI("OFF", "good");
+    if (note && $("hud-emotion") && $("hud-emo-val")) {
+      $("hud-emotion").hidden = false;
+      $("hud-emo-val").textContent = note;
+      $("hud-emo-val").className = "tier-warning";
+      setTimeout(() => {
+        if (!webcam && $("hud-emotion")) $("hud-emotion").hidden = true;
+      }, 3500);
+    }
+  }
+
+  async function captureEmotionFrame(session) {
+    if (webcam !== session || session.busy || !state || state.status !== "running" || view === "title" || jumping) return;
+    const video = $("webcam-video");
+    const canvas = $("webcam-canvas");
+    if (!video || !canvas || video.readyState < 2 || !video.videoWidth) return;
+    session.busy = true;
+    try {
+      const vw = video.videoWidth;
+      const vh = video.videoHeight;
+      const side = Math.min(vw, vh);
+      canvas.width = 224;
+      canvas.height = 224;
+      canvas.getContext("2d").drawImage(video, (vw - side) / 2, (vh - side) / 2, side, side, 0, 0, 224, 224);
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.72);
+      const res = await fetch("/sim/security/emotion", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ image_b64: dataUrl, require_face: true })
+      });
+      if (webcam !== session) return;
+      if (res.status === 503) {
+        stopWebcam("MODEL NOT TRAINED");
+        return;
+      }
+      if (!res.ok) return;
+      const body = await res.json();
+      const emo = body && body.emotion;
+      if (emo) {
+        const mod = Number(emo.smoothed_modifier || emo.emotion_modifier || 1).toFixed(2) + "x";
+        const label = emo.face_detected
+          ? (String(emo.emotion || "neutral").toUpperCase() + " " + Math.round((emo.confidence || 0) * 100) + "% (" + mod + ")")
+          : ("NO FACE (" + mod + ")");
+        syncWebcamUI(label, emo.tier || "good");
+      }
+      if (body && body.state) window.NightShift.applyState(body.state);
+    } catch (err) {
+    } finally {
+      session.busy = false;
+    }
+  }
+
+  async function toggleWebcam() {
+    if (webcam) {
+      stopWebcam();
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      stopWebcam("UNAVAILABLE");
+      return;
+    }
+    const session = { stream: null, timer: 0, busy: false };
+    webcam = session;
+    syncWebcamUI("STARTING...", "good");
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 320, height: 240, facingMode: "user" }, audio: false });
+      if (webcam !== session) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
+      session.stream = stream;
+      $("webcam-video").srcObject = stream;
+      await $("webcam-video").play();
+      syncWebcamUI("SCANNING...", "good");
+      session.timer = setInterval(() => captureEmotionFrame(session), 2000);
+      setTimeout(() => captureEmotionFrame(session), 600);
+    } catch (err) {
+      if (webcam === session) stopWebcam("CAM DENIED");
+    }
+  }
+
   /* state */
   function renderFnafHud(s, next) {
     if (!s || !next) return;
@@ -322,7 +568,9 @@
     $("fnaf-hour").textContent = (hh === 0 ? "12" : String(hh)) + " AM";
     const live = $("btn-play") && $("btn-play").textContent === "Pause";
     const runTag = s.status !== "running" ? String(s.status).toUpperCase() : s.frozen ? "HOLD" : live ? "LIVE" : "PAUSED";
-    $("fnaf-sub").textContent = "NIGHT 4 | " + (s.clock || "00:00") + " | " + runTag;
+    $("fnaf-sub").textContent = "NIGHT " + (next.night || 1) + " | " + (s.clock || "00:00") + " | " + runTag;
+    document.querySelectorAll("[data-night]").forEach((b) =>
+      b.classList.toggle("active", Number(b.dataset.night) === Number(next.night || 1)));
 
     $("hud-power").textContent = Math.round(next.power_pct) + "%";
     $("hud-power").className = (next.power_pct <= 20 || next.power_outage) ? "crit" : next.power_pct <= 40 ? "warn" : "";
@@ -359,9 +607,16 @@
 
   function setMenuOpen(open) {
     $("tutorial-modal").hidden = !open;
-    if (open && state) {
-      $("btn-tut-start").textContent = ($("btn-play").textContent === "Pause" || state.tick > 0) ? "Resume Shift" : "Begin Shift";
-      $("btn-tut-freeze").classList.toggle("active", Boolean(state.frozen));
+    if (open) {
+      if ($("controls-panel")) $("controls-panel").hidden = true;
+      const onTitle = view === "title";
+      $("btn-tut-start").textContent = onTitle ? "Close" : "Resume Shift";
+      if ($("btn-tut-restart")) $("btn-tut-restart").hidden = onTitle;
+      if ($("btn-tut-title")) $("btn-tut-title").hidden = onTitle;
+      if ($("btn-tut-sfx")) $("btn-tut-sfx").textContent = (audio() && audio().isMuted()) ? "Audio & Music: OFF" : "Audio & Music: ON";
+      if ($("btn-tut-shader")) $("btn-tut-shader").textContent = "Shader: " + (S3D && S3D.getShader ? S3D.getShader().name : "VHS 1993");
+      if ($("btn-tut-webcam")) $("btn-tut-webcam").textContent = webcam ? "Webcam Emotion: ON" : "Webcam Emotion: OFF";
+      if (state && $("btn-tut-freeze")) $("btn-tut-freeze").classList.toggle("active", Boolean(state.frozen));
     }
   }
 
@@ -370,6 +625,14 @@
     if (!next) return;
     state = s;
     if (mic && s.status !== "running") stopMic();
+    if (webcam && s.status !== "running") stopWebcam();
+    if (s.status === "survived") {
+      const nxt = Math.min(4, Number(next.night || 1) + 1);
+      if (nxt > titleNight) {
+        titleNight = nxt;
+        syncTitleNight();
+      }
+    }
 
     $("power-val").textContent = Math.round(next.power_pct) + "%";
     $("power-bar").style.width = clamp(next.power_pct, 0, 100) + "%";
@@ -381,18 +644,81 @@
       const where = String(u.location || u.door).replace(/_/g, " ").toUpperCase();
       return "DOORWAY ALERT: " + u.name + " at " + where;
     });
+    if (next.chica_kitchen_heat) alerts.push("KITCHEN AUDIO ALERT: Chica tampering with coolant lines (+heat)");
     const flagged = flaggedMachines().length;
     if (flagged) alerts.push("TERMINAL ALERT: " + flagged + (flagged === 1 ? " machine" : " machines") + " flagged");
     if (next.power_outage) alerts.unshift("POWER OUTAGE: DOORS UNLOCKED");
+    if (panicAlert) alerts.unshift("LEFT HALL: RAPID FOOTSTEPS! PRESS Q TO SLAM LEFT DOOR!");
+    if (next.foxy_rampage) alerts.unshift("04:00 AM RAMPAGE: NIGHTMARE FOXY RUSHING BOTH DOORS!");
     $("office-alert-strip").textContent = alerts.join(" | ");
     $("office-alert-strip").hidden = alerts.length === 0;
 
-    if (s.tick === 0 && next.active_cam && next.cameras && next.cameras[next.active_cam]) {
-      const wantLayer = next.cameras[next.active_cam].layer || "floor";
-      if (wantLayer !== camLayer) setCamLayer(wantLayer, false);
+    if (s.tick === 0) {
+      prevFoxySlams = Number(next.foxy_slams || 0);
+      prevRampage = false;
+      if (view !== "title" && audio() && audio().setMusicMode) audio().setMusicMode("game");
+      if (next.active_cam && next.cameras && next.cameras[next.active_cam]) {
+        const wantLayer = next.cameras[next.active_cam].layer || "floor";
+        if (wantLayer !== camLayer) setCamLayer(wantLayer, false);
+      }
     }
     renderCameras(next);
+    renderDefenseBtn(next);
     updateAudioBanner();
+
+    const nowAlerts = new Set(units(next).filter((u) => u.at_door).map((u) => u.unit_id));
+    units(next).forEach((u) => {
+      if (u.at_door && !prevDoorAlerts.has(u.unit_id) && audio()) audio().playKnock(u.door);
+    });
+    prevDoorAlerts = nowAlerts;
+    const foxy = next.units && next.units["UNIT-06"];
+    if (Number(next.night) === 4 && foxy && foxy.phase !== "inactive" && (foxy.phase === "walking" || foxy.location !== "CAM_05")) {
+      if (audio() && audio().notifyFoxySprint) audio().notifyFoxySprint();
+    }
+    const slams = Number(next.foxy_slams || 0);
+    if (slams > prevFoxySlams) {
+      if (audio()) {
+        audio().playDoorSlamBang(next.foxy_slam_side || "left");
+        if (audio().notifyFoxySlam) audio().notifyFoxySlam();
+      }
+      if (S3D && S3D.shake) S3D.shake(0.55);
+    }
+    prevFoxySlams = slams;
+    const rampaging = Boolean(next.foxy_rampage);
+    if (rampaging && !prevRampage && s.status === "running") {
+      prevRampage = true;
+      if (audio()) {
+        audio().start();
+        if (audio().setMusicMode) audio().setMusicMode("rampage");
+        if (audio().playRampageAlert) {
+          audio().playRampageAlert((text, urgent) => {
+            const el = $("phone-sub");
+            if (!el) return;
+            if (!text) {
+              el.hidden = true;
+              el.classList.remove("urgent");
+              el.textContent = "";
+            } else {
+              el.textContent = text;
+              el.classList.toggle("urgent", Boolean(urgent));
+              el.hidden = false;
+            }
+          });
+        }
+      }
+      if (S3D && S3D.shake) S3D.shake(0.85);
+    } else if (!rampaging && prevRampage) {
+      prevRampage = false;
+      if (view !== "title" && audio() && audio().setMusicMode) audio().setMusicMode("game");
+    }
+    const tLvl = clamp((nowAlerts.size ? 0.7 : 0) + (next.power_pct < 35 ? 0.45 : 0) + (Number(next.noise_aggression || 0) * 0.2), 0, 1);
+    if (audio()) audio().setTension(tLvl);
+    if (s.status !== "running" && audio()) {
+      audio().muteCall();
+      prevRampage = false;
+      if (audio().setMusicMode) audio().setMusicMode(view === "title" ? "title" : "game");
+    }
+
     if (S3D) {
       S3D.update(next);
       S3D.setCamera(next.active_cam);
@@ -406,6 +732,11 @@
 
   function onBreach(s, onDone) {
     stopMic();
+    stopWebcam();
+    if (audio()) audio().muteCall();
+    prevRampage = false;
+    if (audio() && audio().setMusicMode) audio().setMusicMode("game");
+    clearCallUI();
     jumping = true;
     applyViewUI("office");
     $("office-hud").hidden = true;
@@ -423,10 +754,30 @@
 
   /* setup */
   function onKey(e) {
+    if (!assetsReady) return;
     if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
     const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (!jumping && key === "g") { cycleShader(); e.preventDefault(); return; }
+    if (view === "title") {
+      unlockTitleAudio();
+      if (key === "Escape" && !$("tutorial-modal").hidden) {
+        setMenuOpen(false);
+        e.preventDefault();
+      }
+      return;
+    }
     if (key === "h") {
       if (!jumping) setMenuOpen($("tutorial-modal").hidden);
+      e.preventDefault();
+      return;
+    }
+    if (!jumping && key === "m") {
+      toggleAudioMute();
+      e.preventDefault();
+      return;
+    }
+    if (!jumping && key === "c") {
+      toggleWebcam();
       e.preventDefault();
       return;
     }
@@ -435,8 +786,7 @@
         setMenuOpen(false);
         e.preventDefault();
       } else if (key === " ") {
-        setMenuOpen(false);
-        $("btn-play").click();
+        $("btn-tut-start").click();
         e.preventDefault();
       }
       return;
@@ -466,41 +816,171 @@
 
   function init(manifest) {
     if (S3D) return;
+    let dotN = 0;
+    clearInterval(bootDotTimer);
+    bootDotTimer = setInterval(() => {
+      dotN = (dotN + 1) % 4;
+      if ($("boot-dots")) $("boot-dots").textContent = ".".repeat(dotN);
+    }, 420);
     if (window.Security3D) {
       S3D = window.Security3D.create($("security-canvas"), manifest || {}, {
         onSelectScreen: (screen) => switchView(screen),
+        onProgress: () => {},
         onReady: (msg) => {
+          clearInterval(bootDotTimer);
+          bootDotTimer = 0;
           if (!msg || msg === "ready") $("sec-loading").hidden = true;
           else $("sec-loading").textContent = msg;
+          assetsReady = true;
+          if ($("boot-screen")) $("boot-screen").hidden = true;
+          applyViewUI("title");
+          syncTitleNight();
+          unlockTitleAudio();
         }
       });
-    } else $("sec-loading").textContent = "3D security module missing";
-    const on = (id, fn) => $(id).addEventListener("click", fn);
+    } else {
+      clearInterval(bootDotTimer);
+      bootDotTimer = 0;
+      $("sec-loading").textContent = "3D security module missing";
+      assetsReady = true;
+      if ($("boot-screen")) $("boot-screen").hidden = true;
+      applyViewUI("title");
+      syncTitleNight();
+      unlockTitleAudio();
+    }
+    const on = (id, fn) => { const el = $(id); if (el) el.addEventListener("click", fn); };
     document.querySelectorAll("[data-view]").forEach((b) =>
       b.addEventListener("click", () => switchView(b.dataset.view)));
     on("btn-cctv-back", () => switchView("office"));
     on("btn-term-back", () => switchView("office"));
     on("btn-scan-audio", scanActiveCamera);
     on("btn-mic-toggle", toggleMic);
+    on("btn-webcam-toggle", toggleWebcam);
+    on("btn-tut-webcam", toggleWebcam);
     on("btn-inject-unit", () => act("/sim/security/inject", { unit_id: $("inject-unit").value }));
     on("office-alert-strip", onAlertClick);
     on("btn-help", () => setMenuOpen($("tutorial-modal").hidden));
-    on("btn-tut-start", () => {
+    on("btn-mute-call", () => {
+      if (audio()) audio().muteCall();
+      clearCallUI();
+    });
+    on("btn-audio-mute", toggleAudioMute);
+    on("btn-cam-defense", onDefenseClick);
+    document.querySelectorAll("[data-night]").forEach((b) =>
+      b.addEventListener("click", () => selectNight(b.dataset.night)));
+    const tick = () => { if (audio() && audio().playMenuTick) audio().playMenuTick(); };
+    syncTitleNight();
+    on("btn-tut-shader", cycleShader);
+    on("btn-debrief-next", () => {
+      if ($("debrief-modal")) {
+        $("debrief-modal").hidden = true;
+        $("debrief-modal").classList.remove("rolling", "is-fail");
+      }
+      launchNight(Math.min(4, Number((sec() && sec().night) || titleNight) + 1));
+    });
+    on("btn-title-new", () => launchNight(1));
+    on("btn-title-cont", () => launchNight(titleNight));
+    on("title-night-label", () => launchNight(titleNight));
+    on("btn-night-prev", () => {
+      titleNight = titleNight <= 1 ? 4 : titleNight - 1;
+      syncTitleNight();
+      unlockTitleAudio();
+      tick();
+    });
+    on("btn-night-next", () => {
+      titleNight = titleNight >= 4 ? 1 : titleNight + 1;
+      syncTitleNight();
+      unlockTitleAudio();
+      tick();
+    });
+    on("btn-title-opt", () => setMenuOpen(true));
+    on("btn-tut-restart", () => launchNight((sec() && sec().night) || titleNight));
+    on("btn-tut-sfx", toggleAudioMute);
+    on("btn-tut-controls-toggle", () => {
+      if ($("controls-panel")) $("controls-panel").hidden = !$("controls-panel").hidden;
+    });
+    on("btn-tut-title", () => {
+      stopWebcam();
+      stopMic();
+      if (window.NightShift.stopPlay) window.NightShift.stopPlay();
+      if (audio()) audio().muteCall();
+      clearCallUI();
       setMenuOpen(false);
-      if (state && state.status === "running" && !state.frozen && $("btn-play").textContent !== "Pause") $("btn-play").click();
+      prevRampage = false;
+      applyViewUI("title");
+      syncTitleNight();
+    });
+    document.querySelectorAll(".fnaf-menu-btn").forEach((b) =>
+      b.addEventListener("mouseenter", tick));
+    on("btn-reset", () => {
+      callPlayedShift = "";
+      prevRampage = false;
+      if (audio()) audio().muteCall();
+      if (audio() && audio().setMusicMode) audio().setMusicMode("game");
+    });
+    on("btn-debrief-reset", () => {
+      callPlayedShift = "";
+      prevRampage = false;
+      if (audio() && audio().setMusicMode) audio().setMusicMode("game");
+      setTimeout(() => {
+        if (state && state.status === "running" && view !== "title" && callPlayedShift !== state.shift_id) {
+          startNightCall((sec() && sec().night) || 1);
+        }
+      }, 350);
+    });
+    on("btn-debrief-title", () => {
+      if ($("debrief-modal")) {
+        $("debrief-modal").hidden = true;
+        $("debrief-modal").classList.remove("rolling", "is-fail");
+      }
+      stopWebcam();
+      stopMic();
+      if (window.NightShift.stopPlay) window.NightShift.stopPlay();
+      if (audio()) audio().muteCall();
+      clearCallUI();
+      prevRampage = false;
+      applyViewUI("title");
+      syncTitleNight();
+      unlockTitleAudio();
+    });
+    on("btn-debrief-log-toggle", () => {
+      if ($("debrief-log-wrap")) $("debrief-log-wrap").hidden = !$("debrief-log-wrap").hidden;
+      tick();
+    });
+    on("btn-tut-start", () => {
+      if (!assetsReady) return;
+      setMenuOpen(false);
+      if (view === "title") return;
+      if (audio()) audio().start();
+      if (window.NightShift.startPlay) window.NightShift.startPlay();
+      else if (state && state.status === "running" && !state.frozen && $("btn-play").textContent !== "Pause") $("btn-play").click();
+      if (state && sec()) renderFnafHud(state, sec());
+      if (state && sec() && callPlayedShift !== state.shift_id) startNightCall(sec().night || 1);
     });
     on("btn-tut-step", () => $("btn-step").click());
     on("btn-tut-freeze", () => $("btn-freeze").click());
     on("btn-tut-reset", () => {
       setMenuOpen(false);
+      if (audio()) audio().muteCall();
+      callPlayedShift = "";
+      prevRampage = false;
+      if (audio() && audio().setMusicMode) audio().setMusicMode("game");
       $("btn-reset").click();
     });
     on("btn-play", () => {
-      setTimeout(() => { if (state) renderFnafHud(state, sec()); }, 0);
+      setTimeout(() => {
+        if (!state || !sec()) return;
+        renderFnafHud(state, sec());
+        if (view !== "title" && state.status === "running" && $("btn-play").textContent === "Pause" && callPlayedShift !== state.shift_id) {
+          startNightCall(sec().night || 1);
+        }
+      }, 0);
     });
     document.querySelectorAll("[data-cam-layer]").forEach((b) =>
       b.addEventListener("click", () => setCamLayer(b.dataset.camLayer, true)));
     document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", unlockTitleAudio);
+    document.addEventListener("pointermove", unlockTitleAudio, { once: true });
     applyViewUI(view);
     const current = window.NightShift.getState();
     if (current) onState(current);

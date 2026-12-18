@@ -94,3 +94,43 @@ Developer notes on what our trained models actually do, how they were validated,
 ### 3. Audio Caveats & Failure Modes
 - **CNN vs. RF variance on small folds:** `PyTorch_MelCNN` won 4-fold CV cleanly (`0.736` vs. `0.692`) and posted the highest Fold-5 Threat PR-AUC (`0.954` vs. `0.922`), while `RandomForest` had higher Fold-5 3-way Macro-F1 (`0.747` vs. `0.669`) because `SmallMelCNN` sometimes confuses `hallway_threat` with `office_noise` (both are still threats). Both models stay served via `/predict/audio?model=mel_cnn|mfcc`.
 - **Live microphone domain shift:** ESC-50 clips are 5-second Freesound recordings, whereas laptop microphones vary in room reverb and gain. A silence noise-floor gate (`silence_rms = 0.008`) prevents false alarms in quiet rooms, and Hallway Acoustic Scanner clips run live inference on real unseen Fold-5 ESC-50 audio so demonstrations stay repeatable even in noisy rooms.
+
+---
+
+## Part D: Animatronic Planning Brains (`v4.5`, CPU Dueling Double-DQN)
+
+### 1. Identity & Setup
+- **Artifacts:** `models/rl/freddy_dqn.pt`, `models/rl/lefty_dqn.pt`, `models/rl/mangle_dqn.pt` (`~43 KB` each, `~5.4K` params), `models/rl/schema.json`, `models/rl/metadata.json`, executed notebook `notebooks/rl_animatronic_planner.ipynb`.
+- **Architecture & MDP:** Shared 14-feature observation encoder (`src/rl_policy.py`) + 5-action legal-masked Dueling MLP (`14 -> 64 -> 64 -> Value(1) + Advantage(5)`) trained via Double-DQN (`gamma = 0.96`, `lr = 1.2e-3`, Huber loss, soft target updates) for `1,200` episodes per animatronic in `NightShiftRLEnv` (`src/rl_env.py`) against 4 simulated guard archetypes (`balanced_guard`, `door_camper`, `cam_watcher`, `snare_specialist`).
+- **Split Hygiene:** Strictly disjoint RNG seeds: Train `1000..2199`, Validation checkpoint selection `5000..5099` (`100` ep), Final Paired Held-Out Test `9000..9199` (`200` ep, 50 per guard archetype; verified by `tests/test_rl.py`).
+
+### 2. Held-Out 200-Episode Paired Benchmark
+- **Freddy Fazbear (`UNIT-01`):** Double-DQN win rate **`33.5%`** / mean reward `18.06` (`95% CI: 17.52 to 18.66`) vs. Random (`17.5%` / `12.70`) and v4.4 Heuristic (`33.0%` / `18.62`); reaches **`84%`** vs. `balanced_guard` and learns battery- and multi-door-aware feinting.
+- **Lefty (`UNIT-03`):** Double-DQN win rate **`38.5%`** / mean reward **`18.56`** (`95% CI: 17.91 to 19.27`, **+4.34** over `14.22` Heuristic, **+6.19** over `12.37` Random); reaches **`94%`** vs. `balanced_guard` and adapts Floor-vs-Vent Q-values around closed doors and snares.
+- **Mangle (`UNIT-04`):** Double-DQN win rate **`65.0%`** / mean reward **`20.97`** (`95% CI: 20.39 to 21.53`, **+15.0 pp win** and **+5.60 reward** over `50.0%` / `15.37` Heuristic); reaches **`96%`** vs. `snare_specialist` and **`72%`** vs. `cam_watcher` (Heuristic: `34%`).
+- **Inference:** **`0.343 ms`** p95 on CPU (`0 MB` GPU VRAM).
+- **Figures:** `reports/figures/rl_learning_curves.png`, `rl_policy_comparison.png`, `rl_qvalue_strategy_map.png`.
+
+### 3. RL Caveats & Limitations
+- **Sim-to-human gap:** Trained against 4 scripted guard archetypes rather than live human recordings. Because `NightShiftRLEnv` shares exact route topology, power drain, and action masking (`src/rl_policy.py`), policies transfer cleanly to live play without illegal moves or stalls, and can be toggled live via `POST /sim/security/rl`.
+
+---
+
+## Part E: Webcam Emotion Vision (`v5.0`, `RAF-DB` + Two-Stage `MobileNetV2`)
+
+### 1. Identity & Setup
+- **Artifacts:** `models/emotion/emotion_cnn.pt` (`9.52 MB` TorchScript CPU export), `models/emotion/schema.json`, `models/emotion/metadata.json`, Colab training notebook `notebooks/emotion_vision_cnn.ipynb`.
+- **Dataset & Split Hygiene:** Official `RAF-DB` (`shuvoalok/raf-db-dataset`, 7 facial expressions: `surprise`, `fear`, `disgust`, `happy`, `sad`, `angry`, `neutral`). Official `train/` split 85%/15% stratified into `10,430` train and `1,841` validation images (used for checkpoint selection and temperature scaling); strictly held-out official `test/` split (`3,068` images) evaluated once at the end.
+- **Training & Calibration:** Two-stage `MobileNetV2` (`ImageNet1K_V2` pretrained): 3 epochs frozen head warmup (val Acc `44.49%`, Macro-F1 `0.3413`) followed by 12 epochs full fine-tuning with inverse-sqrt class weights, label smoothing (`0.05`), `AdamW` + CosineAnnealingLR, and RandFlip/Rotation/ColorJitter/RandomErasing. Post-hoc Temperature Scaling fit on validation logits (`T = 0.9215`).
+
+### 2. Strictly Held-Out Official Test Results (`n = 3,068`)
+- **Top-1 Accuracy:** **`80.74%`** (`95% CI: 79.29% to 82.02%`)
+- **Macro-F1 (7 classes):** **`0.7145`** (`95% CI: 0.6885 to 0.7353`)
+- **Calibration (ECE):** raw `0.0378` -> temperature-scaled **`0.0251`**
+- **Per-Class Test F1:** `happy` `91.7%`, `surprise` `79.1%`, `neutral` `78.6%`, `sad` `74.4%`, `angry` `73.4%`, `disgust` `52.7%`, `fear` `50.3%` (`22%` of true `fear` maps to `surprise`, giving **`72%`** combined high-alert recall for Nightmare Foxy's panic reflex).
+- **Inference:** local CPU p50 **`28.5 ms`** / p95 **`35.5 ms`** (`0 MB` GPU VRAM), served via `src/emotion_vision.py`, `/predict/emotion`, and `/sim/security/emotion` (EMA-smoothed probability-weighted Foxy aggression modifier).
+- **Figures:** `reports/figures/emotion_learning_curves.png`, `emotion_confusion_matrix.png`, `emotion_calibration_and_per_class.png`.
+
+### 3. Emotion Vision Caveats & Privacy
+- **Class imbalance on minority classes:** `fear` (`281` train) and `disgust` (`717` train) remain harder than `happy` (`4,772` train); probability-weighted modifier blending plus EMA smoothing prevent single-frame misclassifications from spiking gameplay abruptly.
+- **Lighting & framing:** Dark rooms degrade webcam contrast; opt-in capture (`[C]` / Options) is disabled by default, runs strictly on localhost CPU, never writes raw webcam frames to disk, and immediately releases camera tracks on breach, shift end, toggle-off, or return to title.

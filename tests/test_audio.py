@@ -127,12 +127,13 @@ def test_security_scan_and_mic_lure(sim_client):
     client, _ = sim_client
     sec = client.get("/sim/state").json()["security"]
     assert sec["power_pct"] == 100.0
-    assert len(sec["cameras"]) == 13 and len(sec["units"]) == 4
+    assert len(sec["cameras"]) == 13 and len(sec["units"]) == 6
     assert all(f"CAM_0{i}" in sec["cameras"] for i in range(1, 9))
     assert all(f"VENT_0{i}" in sec["cameras"] for i in range(1, 6))
+    assert sec["night"] == 1
     assert sec["units"]["UNIT-01"]["location"] == "CAM_03"
     assert sec["units"]["UNIT-02"]["location"] == "CAM_03"
-    assert sec["units"]["UNIT-03"]["location"] == "CAM_06" and sec["units"]["UNIT-03"]["phase"] == "deactivated"
+    assert sec["units"]["UNIT-03"]["location"] == "CAM_07" and sec["units"]["UNIT-03"]["phase"] == "inactive"
     assert sec["units"]["UNIT-04"]["location"] == "CAM_06" and sec["units"]["UNIT-04"]["role"] == "vent_only"
     res = client.post("/sim/security/scan", json={"cam_id": "CAM_03"})
     assert res.status_code == 200
@@ -180,16 +181,47 @@ def test_security_doors_power_breach_and_logs(sim_client):
     assert post("/sim/security/view", {"view": "cctv"}).status_code == 200
     assert post("/sim/security/camera", {"cam_id": "VENT_01"}).status_code == 200
     assert post("/sim/security/camera", {"cam_id": "CAM_06"}).status_code == 200
+    n1 = post("/sim/security/night", {"night": 1})
+    assert n1.status_code == 200 and n1.json()["security"]["night"] == 1
+    assert n1.json()["security"]["units"]["UNIT-03"]["phase"] == "inactive"
+    assert n1.json()["security"]["units"]["UNIT-04"]["phase"] == "inactive"
+    assert n1.json()["security"]["units"]["UNIT-05"]["phase"] == "inactive"
+    assert n1.json()["security"]["units"]["UNIT-06"]["phase"] == "inactive"
+    n2 = post("/sim/security/night", {"night": 2})
+    assert n2.status_code == 200 and n2.json()["security"]["units"]["UNIT-05"]["phase"] == "observing"
+    assert n2.json()["security"]["units"]["UNIT-04"]["phase"] == "inactive"
+    n3 = post("/sim/security/night", {"night": 3})
+    assert n3.status_code == 200 and n3.json()["security"]["units"]["UNIT-03"]["phase"] == "deactivated"
+    assert n3.json()["security"]["units"]["UNIT-04"]["phase"] == "observing"
+    assert post("/sim/security/night", {"night": 4}).status_code == 200
+    assert state()["security"]["units"]["UNIT-06"]["phase"] == "observing"
+    assert state()["security"]["units"]["UNIT-06"]["location"] == "CAM_05"
+    sn = post("/sim/security/snare", {"cam_id": "VENT_02"})
+    assert sn.status_code == 200 and sn.json()["security"]["vent_snare"] == "VENT_02"
+    assert post("/sim/security/snare", {"cam_id": None}).status_code == 200
+    pl = post("/sim/security/pulse", {"cam_id": "CAM_03"})
+    assert pl.status_code == 200 and pl.json()["pulse"]["cooldown"] == 3
+    assert post("/sim/security/pulse", {"cam_id": "CAM_03"}).status_code == 400
     assert post(DOOR_URL, {"side": "vent", "closed": True}).status_code == 200
     assert state()["security"]["vent_door_closed"] is True
     assert post(DOOR_URL, {"side": "vent", "closed": False}).status_code == 200
 
-    inject_twice()
-    assert unit_at_door() is True
+    # Test Nightmare Foxy door slam drain + retreat
+    for _ in range(2):
+        assert post(INJECT_URL, {"unit_id": "UNIT-06"}).status_code == 200
     assert post(DOOR_URL, {"side": "left", "closed": True}).status_code == 200
     assert post("/sim/step").status_code == 200
+    sec_fx = state()["security"]
+    assert sec_fx["foxy_slams"] == 1 and sec_fx["door_blocks"] == 1
+    assert sec_fx["foxy_slam_side"] == "left"
+    assert sec_fx["units"]["UNIT-06"]["location"] == "CAM_05"
+    assert sec_fx["units"]["UNIT-06"]["learned"] is True
+
+    inject_twice()
+    assert unit_at_door() is True
+    assert post("/sim/step").status_code == 200
     sec = state()["security"]
-    assert sec["door_blocks"] == 1 and sec["power_pct"] < 100.0
+    assert sec["door_blocks"] == 2 and sec["power_pct"] < 97.0
     assert unit_at_door() is False
 
     assert post(DOOR_URL, {"side": "left", "closed": False}).status_code == 200
@@ -205,4 +237,4 @@ def test_security_doors_power_breach_and_logs(sim_client):
             assert reader.fieldnames and len(list(reader)) >= 1
     lines = (log_dir / "shift_summaries.jsonl").read_text(encoding="utf-8").splitlines()
     summaries = [json.loads(line) for line in lines if line.strip()]
-    assert any(s.get("cause") == "security_breach" and s.get("door_blocks") == 1 for s in summaries)
+    assert any(s.get("cause") == "security_breach" and s.get("door_blocks") == 2 for s in summaries)

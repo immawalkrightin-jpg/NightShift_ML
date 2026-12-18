@@ -1,0 +1,330 @@
+{
+  "algorithm": "Dueling Double-DQN with Legal Action Masking",
+  "device": "cpu",
+  "vram_mb": 0,
+  "p95_inference_ms": 0.343,
+  "train_episodes_per_unit": 1200,
+  "val_episodes": 100,
+  "test_episodes": 200,
+  "hyperparameters": {
+    "gamma": 0.96,
+    "lr": 0.0012,
+    "batch_size": 64,
+    "hidden": 64
+  },
+  "total_train_seconds": 306.34,
+  "units": {
+    "UNIT-01": {
+      "random": {
+        "episodes": 200,
+        "mean_reward": 12.699,
+        "reward_ci95": [
+          12.0276,
+          13.3951
+        ],
+        "win_rate": 0.175,
+        "win_rate_ci95": [
+          0.12,
+          0.225
+        ],
+        "avg_power_drained_pct": 41.51,
+        "avg_ticks": 33.88,
+        "by_guard": {
+          "balanced_guard": {
+            "mean_reward": 15.414,
+            "win_rate": 0.5
+          },
+          "door_camper": {
+            "mean_reward": 12.356,
+            "win_rate": 0.0
+          },
+          "cam_watcher": {
+            "mean_reward": 11.463,
+            "win_rate": 0.2
+          },
+          "snare_specialist": {
+            "mean_reward": 11.562,
+            "win_rate": 0.0
+          }
+        }
+      },
+      "heuristic": {
+        "episodes": 200,
+        "mean_reward": 18.622,
+        "reward_ci95": [
+          17.9472,
+          19.2859
+        ],
+        "win_rate": 0.33,
+        "win_rate_ci95": [
+          0.265,
+          0.395
+        ],
+        "avg_power_drained_pct": 37.93,
+        "avg_ticks": 31.22,
+        "by_guard": {
+          "balanced_guard": {
+            "mean_reward": 21.574,
+            "win_rate": 0.78
+          },
+          "door_camper": {
+            "mean_reward": 17.597,
+            "win_rate": 0.0
+          },
+          "cam_watcher": {
+            "mean_reward": 19.192,
+            "win_rate": 0.54
+          },
+          "snare_specialist": {
+            "mean_reward": 16.125,
+            "win_rate": 0.0
+          }
+        }
+      },
+      "dqn": {
+        "episodes": 200,
+        "mean_reward": 18.059,
+        "reward_ci95": [
+          17.5182,
+          18.6608
+        ],
+        "win_rate": 0.335,
+        "win_rate_ci95": [
+          0.275,
+          0.3951
+        ],
+        "avg_power_drained_pct": 38.57,
+        "avg_ticks": 30.25,
+        "by_guard": {
+          "balanced_guard": {
+            "mean_reward": 20.511,
+            "win_rate": 0.84
+          },
+          "door_camper": {
+            "mean_reward": 17.341,
+            "win_rate": 0.0
+          },
+          "cam_watcher": {
+            "mean_reward": 18.174,
+            "win_rate": 0.5
+          },
+          "snare_specialist": {
+            "mean_reward": 16.211,
+            "win_rate": 0.0
+          }
+        }
+      },
+      "train_seconds": 112.12,
+      "best_val_reward": 18.564,
+      "total_env_steps": 37238
+    },
+    "UNIT-03": {
+      "random": {
+        "episodes": 200,
+        "mean_reward": 12.365,
+        "reward_ci95": [
+          11.408,
+          13.343
+        ],
+        "win_rate": 0.26,
+        "win_rate_ci95": [
+          0.2,
+          0.325
+        ],
+        "avg_power_drained_pct": 38.08,
+        "avg_ticks": 31.93,
+        "by_guard": {
+          "balanced_guard": {
+            "mean_reward": 14.797,
+            "win_rate": 0.56
+          },
+          "door_camper": {
+            "mean_reward": 13.048,
+            "win_rate": 0.0
+          },
+          "cam_watcher": {
+            "mean_reward": 13.846,
+            "win_rate": 0.44
+          },
+          "snare_specialist": {
+            "mean_reward": 7.769,
+            "win_rate": 0.04
+          }
+        }
+      },
+      "heuristic": {
+        "episodes": 200,
+        "mean_reward": 14.222,
+        "reward_ci95": [
+          12.7414,
+          15.6296
+        ],
+        "win_rate": 0.4,
+        "win_rate_ci95": [
+          0.3399,
+          0.4651
+        ],
+        "avg_power_drained_pct": 36.19,
+        "avg_ticks": 29.91,
+        "by_guard": {
+          "balanced_guard": {
+            "mean_reward": 17.877,
+            "win_rate": 0.8
+          },
+          "door_camper": {
+            "mean_reward": 15.848,
+            "win_rate": 0.0
+          },
+          "cam_watcher": {
+            "mean_reward": 11.447,
+            "win_rate": 0.46
+          },
+          "snare_specialist": {
+            "mean_reward": 11.715,
+            "win_rate": 0.34
+          }
+        }
+      },
+      "dqn": {
+        "episodes": 200,
+        "mean_reward": 18.561,
+        "reward_ci95": [
+          17.9115,
+          19.2707
+        ],
+        "win_rate": 0.385,
+        "win_rate_ci95": [
+          0.32,
+          0.45
+        ],
+        "avg_power_drained_pct": 36.72,
+        "avg_ticks": 28.23,
+        "by_guard": {
+          "balanced_guard": {
+            "mean_reward": 20.36,
+            "win_rate": 0.94
+          },
+          "door_camper": {
+            "mean_reward": 20.397,
+            "win_rate": 0.0
+          },
+          "cam_watcher": {
+            "mean_reward": 18.105,
+            "win_rate": 0.5
+          },
+          "snare_specialist": {
+            "mean_reward": 15.381,
+            "win_rate": 0.1
+          }
+        }
+      },
+      "train_seconds": 102.2,
+      "best_val_reward": 19.254,
+      "total_env_steps": 34804
+    },
+    "UNIT-04": {
+      "random": {
+        "episodes": 200,
+        "mean_reward": 13.995,
+        "reward_ci95": [
+          12.9885,
+          15.0666
+        ],
+        "win_rate": 0.425,
+        "win_rate_ci95": [
+          0.355,
+          0.5
+        ],
+        "avg_power_drained_pct": 33.74,
+        "avg_ticks": 29.34,
+        "by_guard": {
+          "balanced_guard": {
+            "mean_reward": 13.841,
+            "win_rate": 0.58
+          },
+          "door_camper": {
+            "mean_reward": 12.543,
+            "win_rate": 0.0
+          },
+          "cam_watcher": {
+            "mean_reward": 11.459,
+            "win_rate": 0.32
+          },
+          "snare_specialist": {
+            "mean_reward": 18.137,
+            "win_rate": 0.8
+          }
+        }
+      },
+      "heuristic": {
+        "episodes": 200,
+        "mean_reward": 15.367,
+        "reward_ci95": [
+          14.0683,
+          16.6797
+        ],
+        "win_rate": 0.5,
+        "win_rate_ci95": [
+          0.4299,
+          0.57
+        ],
+        "avg_power_drained_pct": 32.16,
+        "avg_ticks": 27.12,
+        "by_guard": {
+          "balanced_guard": {
+            "mean_reward": 17.754,
+            "win_rate": 0.78
+          },
+          "door_camper": {
+            "mean_reward": 16.074,
+            "win_rate": 0.0
+          },
+          "cam_watcher": {
+            "mean_reward": 9.425,
+            "win_rate": 0.34
+          },
+          "snare_specialist": {
+            "mean_reward": 18.215,
+            "win_rate": 0.88
+          }
+        }
+      },
+      "dqn": {
+        "episodes": 200,
+        "mean_reward": 20.97,
+        "reward_ci95": [
+          20.3934,
+          21.5282
+        ],
+        "win_rate": 0.65,
+        "win_rate_ci95": [
+          0.58,
+          0.715
+        ],
+        "avg_power_drained_pct": 28.55,
+        "avg_ticks": 21.73,
+        "by_guard": {
+          "balanced_guard": {
+            "mean_reward": 20.7,
+            "win_rate": 0.92
+          },
+          "door_camper": {
+            "mean_reward": 21.506,
+            "win_rate": 0.0
+          },
+          "cam_watcher": {
+            "mean_reward": 21.16,
+            "win_rate": 0.72
+          },
+          "snare_specialist": {
+            "mean_reward": 20.514,
+            "win_rate": 0.96
+          }
+        }
+      },
+      "train_seconds": 81.19,
+      "best_val_reward": 20.736,
+      "total_env_steps": 28552
+    }
+  }
+}

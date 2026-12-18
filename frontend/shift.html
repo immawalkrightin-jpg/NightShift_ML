@@ -47,14 +47,21 @@
     <div id="audio-only-banner" class="audio-only-banner" hidden>VIDEO DISABLED: AUDIO ONLY</div>
 
     <div id="fnaf-hud" class="fnaf-hud">
+      <button type="button" id="btn-mute-call" class="mute-call-btn" hidden>MUTE CALL</button>
+      <div id="phone-sub" class="phone-sub" hidden></div>
       <div id="fnaf-clock-box" class="fnaf-clock-box">
         <div id="fnaf-hour" class="fnaf-hour">12 AM</div>
-        <div id="fnaf-sub" class="fnaf-sub">NIGHT 4 | 00:00 | PAUSED</div>
-        <button type="button" id="btn-help" class="fnaf-help-btn">[H] MENU</button>
+        <div id="fnaf-sub" class="fnaf-sub">NIGHT 1 | 00:00 | PAUSED</div>
+        <div class="clock-actions">
+          <button type="button" id="btn-webcam-toggle" class="fnaf-help-btn">[C] CAM: OFF</button>
+          <button type="button" id="btn-audio-mute" class="fnaf-help-btn">[M] SFX: ON</button>
+          <button type="button" id="btn-help" class="fnaf-help-btn">[H] MENU</button>
+        </div>
       </div>
       <div id="fnaf-vitals" class="fnaf-vitals">
         <div class="fv-row">POWER <strong id="hud-power">100%</strong> <span id="hud-usage" class="usage-bars" aria-label="Power usage"></span></div>
         <div class="fv-row fv-env">TEMP <strong id="hud-temp">22.0 C</strong> | O2 <strong id="hud-o2">100%</strong></div>
+        <div id="hud-emotion" class="fv-row fv-emo" hidden>FACE <strong id="hud-emo-val">OFF</strong></div>
         <div id="hud-doors" class="hud-doors"></div>
       </div>
     </div>
@@ -114,6 +121,9 @@
             <button type="button" id="btn-scan-audio">SCAN AUDIO</button>
             <button type="button" id="btn-mic-toggle">MIC: OFF</button>
           </div>
+          <div class="btn-row">
+            <button type="button" id="btn-cam-defense">SONIC PULSE</button>
+          </div>
           <canvas id="mel-canvas" width="192" height="64" hidden></canvas>
           <div id="scan-result" class="note">AUDIO IDLE</div>
           <ul id="scan-reasons" class="reasons" hidden></ul>
@@ -126,12 +136,16 @@
               <option value="UNIT-02">UNIT-02: Bonnie</option>
               <option value="UNIT-03">UNIT-03: Lefty</option>
               <option value="UNIT-04">UNIT-04: Mangle</option>
+              <option value="UNIT-05">UNIT-05: Chica</option>
+              <option value="UNIT-06">UNIT-06: Nightmare Foxy</option>
             </select>
             <button type="button" id="btn-inject-unit">ADVANCE</button>
           </details>
         </div>
       </div>
     </div>
+    <video id="webcam-video" autoplay muted playsinline hidden></video>
+    <canvas id="webcam-canvas" width="224" height="224" hidden></canvas>
   </div>
 </section>
 
@@ -236,35 +250,102 @@
 
 <div id="hypoxia-veil" class="hypoxia-veil" aria-hidden="true"></div>
 
-<div id="tutorial-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="tut-title">
-  <div class="modal-card tut-card">
-    <h2 id="tut-title">Night 4: Controls &amp; Shift Menu</h2>
-    <p class="note">Survive 12 AM to 6 AM. Monitor coolant pumps (Temp), ventilation turbines (O2), and facility audio/doors.</p>
-    <dl class="stats-grid tut-keys">
-      <dt>Mouse Drag or A / D</dt><dd>Look across Office</dd>
-      <dt>Click Desk Screens or 2 / 3</dt><dd>Security CCTV / Diag Terminal</dd>
-      <dt>Q / V / E</dt><dd>Toggle Left Door / Vents / Right Door</dd>
-      <dt>Esc</dt><dd>Drop CCTV or Return to Office</dd>
-      <dt>Space</dt><dd>Start or Pause Shift</dd>
-      <dt>H</dt><dd>Toggle This Menu</dd>
-    </dl>
-    <div class="btn-row">
-      <button type="button" id="btn-tut-start" class="active">Begin Shift</button>
-      <button type="button" id="btn-tut-step">Step +1h</button>
-      <button type="button" id="btn-tut-freeze">Hold</button>
-      <button type="button" id="btn-tut-reset">Reset</button>
-      <a href="/lab" class="nav-link">Manual Lab</a>
+<div id="boot-screen" class="boot-screen" role="status" aria-live="polite">
+  <div class="vhs-loading">Loading<span id="boot-dots"></span></div>
+</div>
+
+<div id="title-screen" class="title-screen" hidden>
+  <div class="title-scanlines" aria-hidden="true"></div>
+  <div class="title-vhs-bar" aria-hidden="true"></div>
+  <div class="title-col">
+    <div class="title-logo">
+      <span>Five</span>
+      <span>Nights</span>
+      <span>at</span>
+      <span>NightShift</span>
     </div>
+    <nav class="title-nav" aria-label="Main Menu">
+      <button type="button" id="btn-title-new" class="fnaf-menu-btn">New Game</button>
+      <div class="title-cont-row">
+        <button type="button" id="btn-title-cont" class="fnaf-menu-btn">Continue</button>
+        <div class="title-night-pick" aria-label="Select Night">
+          <button type="button" id="btn-night-prev" class="night-arrow" aria-label="Previous night">&lt;</button>
+          <span id="title-night-label">Night 1</span>
+          <button type="button" id="btn-night-next" class="night-arrow" aria-label="Next night">&gt;</button>
+        </div>
+      </div>
+      <button type="button" id="btn-title-opt" class="fnaf-menu-btn">Options</button>
+      <a href="/lab" class="fnaf-menu-btn">Manual Lab</a>
+    </nav>
+    <div class="title-foot">ML CONTROL ROOM // PDM, RUL, AUDIO, RL &amp; VISION</div>
   </div>
 </div>
 
-<div id="debrief-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="debrief-title" hidden>
-  <div class="modal-card">
-    <h2 id="debrief-title">06:00 AM: Shift Survived</h2>
-    <dl id="debrief-stats" class="stats-grid"></dl>
-    <div class="btn-row">
-      <button type="button" id="btn-debrief-reset">Start New Shift</button>
-      <button type="button" id="btn-debrief-close">Inspect Final State</button>
+<div id="tutorial-modal" class="modal fnaf-opt-modal" role="dialog" aria-modal="true" aria-labelledby="tut-title" hidden>
+  <div class="fnaf-opt-card">
+    <h2 id="tut-title" class="fnaf-opt-title">Options</h2>
+    <div class="fnaf-opt-nav">
+      <button type="button" id="btn-tut-start" class="fnaf-menu-btn">Resume Shift</button>
+      <button type="button" id="btn-tut-restart" class="fnaf-menu-btn">Restart Night</button>
+      <button type="button" id="btn-tut-sfx" class="fnaf-menu-btn">Audio &amp; Music: ON</button>
+      <button type="button" id="btn-tut-shader" class="fnaf-menu-btn">Shader: VHS 1993</button>
+      <button type="button" id="btn-tut-webcam" class="fnaf-menu-btn">Webcam Emotion: OFF</button>
+      <button type="button" id="btn-tut-controls-toggle" class="fnaf-menu-btn">Controls</button>
+      <button type="button" id="btn-tut-title" class="fnaf-menu-btn">Return to Title</button>
+    </div>
+    <div id="controls-panel" class="controls-panel" hidden>
+      <dl class="stats-grid tut-keys">
+        <dt>Mouse Drag / A, D</dt><dd>Look across Office</dd>
+        <dt>Desk Screens / 2, 3</dt><dd>Security CCTV / Maintenance Terminal</dd>
+        <dt>Q / V / E</dt><dd>Left Door / Vents / Right Door</dd>
+        <dt>Tab (CCTV)</dt><dd>Facility / Vents Layer</dd>
+        <dt>Esc / Space</dt><dd>Drop Monitor / Pause</dd>
+        <dt>H / M</dt><dd>Options / Mute Audio</dd>
+        <dt>G</dt><dd>Cycle Horror Shader</dd>
+        <dt>C</dt><dd>Toggle Webcam Emotion (Foxy)</dd>
+      </dl>
+    </div>
+    <details class="opt-advanced">
+      <summary>Night Select &amp; Shift Tools</summary>
+      <div class="btn-row night-row" id="night-selector">
+        <button type="button" class="night-btn active" data-night="1">Night 1</button>
+        <button type="button" class="night-btn" data-night="2">Night 2</button>
+        <button type="button" class="night-btn" data-night="3">Night 3</button>
+        <button type="button" class="night-btn" data-night="4">Night 4</button>
+      </div>
+      <div class="btn-row">
+        <button type="button" id="btn-tut-step">Step +1h</button>
+        <button type="button" id="btn-tut-freeze">Hold</button>
+        <button type="button" id="btn-tut-reset">Reset</button>
+      </div>
+    </details>
+  </div>
+</div>
+
+<div id="debrief-modal" class="fnaf-end-screen" role="dialog" aria-modal="true" aria-labelledby="debrief-title" hidden>
+  <div class="title-scanlines" aria-hidden="true"></div>
+  <div class="end-stage">
+    <div id="end-sixam" class="end-sixam">
+      <div class="sixam-clock" aria-label="6 AM">
+        <span class="sixam-reel"><span id="sixam-digits" class="sixam-digits"><span>5</span><span>6</span></span></span>
+        <span class="sixam-am">AM</span>
+      </div>
+      <div id="end-sub" class="end-sub">NIGHT COMPLETE</div>
+      <div id="end-summary-line" class="end-summary-line"></div>
+    </div>
+    <div id="end-gameover" class="end-gameover" hidden>
+      <div class="gameover-title">GAME OVER</div>
+      <h2 id="debrief-title" class="gameover-cause">Shift Failed</h2>
+    </div>
+    <div id="end-actions" class="end-actions">
+      <button type="button" id="btn-debrief-next" class="fnaf-menu-btn" hidden>Proceed to Next Night</button>
+      <button type="button" id="btn-debrief-reset" class="fnaf-menu-btn">Retry Night</button>
+      <button type="button" id="btn-debrief-title" class="fnaf-menu-btn">Title Screen</button>
+      <button type="button" id="btn-debrief-log-toggle" class="end-log-btn">Shift Log</button>
+    </div>
+    <div id="debrief-log-wrap" class="end-log-wrap" hidden>
+      <dl id="debrief-stats" class="stats-grid"></dl>
+      <button type="button" id="btn-debrief-close" class="end-log-btn">Inspect Office</button>
     </div>
   </div>
 </div>
@@ -274,6 +355,7 @@
 <script src="/vendor/three.min.js"></script>
 <script src="/vendor/GLTFLoader.js"></script>
 <script src="/map3d.js"></script>
+<script src="/audio_fx.js"></script>
 <script src="/security3d.js"></script>
 <script src="/shift.js"></script>
 <script src="/security.js"></script>

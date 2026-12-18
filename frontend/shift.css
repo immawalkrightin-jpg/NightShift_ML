@@ -208,4 +208,70 @@ body.game-lock{height:100vh;overflow:hidden}
 .tut-keys dt{color:#f0f0f0;font-weight:600}
 .tut-keys dd{color:var(--mute)}
 .tut-card .btn-row{align-items:center}
+.clock-actions{display:flex;justify-content:flex-end;gap:6px;margin-top:6px}
+.clock-actions .fnaf-help-btn{margin-top:0}
+.mute-call-btn{position:absolute;top:24px;left:26px;pointer-events:auto;background:rgba(0,0,0,.8);border:1px solid #d8d8d8;color:#f0f0f0;font-family:var(--mono);font-size:11px;padding:4px 10px;letter-spacing:.08em}
+.mute-call-btn:hover{background:#e8e8e8;color:#000;border-color:#fff}
+.sec-viewport.cctv-mode .mute-call-btn{top:56px}
+.phone-sub{position:absolute;left:50%;bottom:66px;transform:translateX(-50%);max-width:min(640px,84vw);background:rgba(0,0,0,.82);border:1px solid #888;color:#efefef;font-family:var(--mono);font-size:12px;line-height:1.45;padding:7px 14px;text-align:center;text-shadow:0 1px 3px #000}
+.phone-sub.urgent{border-color:#ff4b40;color:#ffd0cc;background:rgba(48,6,6,.92);font-weight:700;animation:ping .8s steps(2,end) infinite}
+.night-row{margin:0 0 12px}
+.night-btn{flex:1;font-family:var(--mono);font-size:12px;text-transform:uppercase}
+#btn-cam-defense.active{background:#e8e8e8;color:#000;border-color:#fff;font-weight:700}
+.boot-screen{position:fixed;inset:0;z-index:90;background:#000;display:flex;align-items:flex-end;justify-content:flex-end;padding:44px 56px;user-select:none}
+.vhs-loading{font-family:"Courier New",Consolas,monospace;font-size:28px;font-weight:700;letter-spacing:4px;color:#e6eaee;text-shadow:2px 0 rgba(255,40,40,.35),-2px 0 rgba(60,180,255,.35);image-rendering:pixelated}
+#boot-dots{display:inline-block;width:3ch;text-align:left}
+.title-screen{position:fixed;inset:0;z-index:60;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.92) 0%,rgba(0,0,0,.68) 38%,rgba(0,0,0,.08) 72%,rgba(0,0,0,.18) 100%);display:flex;align-items:stretch}
+.title-scanlines{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.045) 0 1px,transparent 1px 3px),radial-gradient(circle at 68% 48%,transparent 30%,rgba(0,0,0,.78) 100%);animation:vhsFlicker .18s steps(2) infinite;opacity:.85}
+.title-vhs-bar{position:absolute;left:0;right:0;height:68px;pointer-events:none;background:linear-gradient(180deg,transparent 0%,rgba(255,255,255,.07) 42%,rgba(255,255,255,.14) 50%,rgba(255,255,255,.05) 60%,transparent 100%);animation:vhsBar 5.5s linear infinite}
+@keyframes vhsBar{0%{top:-80px;opacity:.4}50%{opacity:.9}100%{top:105vh;opacity:.4}}
+@keyframes vhsFlicker{0%{opacity:.82}50%{opacity:.92}100%{opacity:.78}}
+.title-col{position:relative;z-index:2;pointer-events:auto;display:flex;flex-direction:column;justify-content:space-between;padding:54px 68px 36px;width:min(520px,85vw);font-family:"Courier New",Consolas,monospace}
+.title-logo{display:flex;flex-direction:column;gap:2px;font-size:42px;line-height:1.06;font-weight:700;letter-spacing:3px;color:#eef2f6;text-shadow:0 0 18px rgba(255,255,255,.16),2px 0 rgba(255,40,40,.22)}
+.title-nav{display:flex;flex-direction:column;align-items:flex-start;gap:14px;margin-top:24px}
+.fnaf-menu-btn{position:relative;background:transparent;border:none;padding:4px 0 4px 36px;margin:0;color:#d8dfe7;font-family:"Courier New",Consolas,monospace;font-size:24px;letter-spacing:2px;text-align:left;text-decoration:none;cursor:pointer;text-shadow:0 2px 8px rgba(0,0,0,.9);transition:color .1s ease}
+.fnaf-menu-btn::before{content:">>";position:absolute;left:0;top:4px;opacity:0;color:#fff;transition:opacity .08s ease}
+.fnaf-menu-btn:hover,.fnaf-menu-btn:focus-visible{color:#fff;background:transparent;outline:none}
+.fnaf-menu-btn:hover::before,.fnaf-menu-btn:focus-visible::before{opacity:1}
+.title-cont-row{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.title-night-pick{display:inline-flex;align-items:center;gap:10px;font-size:16px;letter-spacing:2px;color:#8e9cac}
+.night-arrow{background:transparent;border:none;color:#9eb0c4;font-family:inherit;font-size:20px;cursor:pointer;padding:2px 6px}
+.night-arrow:hover{color:#fff;background:transparent}
+.title-foot{font-size:11px;letter-spacing:2.5px;color:#62707e}
+.fnaf-opt-modal{background:rgba(0,0,0,.82);z-index:75}
+.fnaf-opt-card{width:min(460px,92vw);padding:28px 34px;border-left:2px solid rgba(255,255,255,.22);background:rgba(4,6,9,.88);font-family:"Courier New",Consolas,monospace;color:#dce3eb}
+.fnaf-opt-title{margin:0 0 18px;font-size:26px;letter-spacing:4px;text-transform:uppercase;color:#f0f4f8}
+.fnaf-opt-nav{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.fnaf-opt-nav .fnaf-menu-btn{font-size:20px}
+.controls-panel{margin-top:18px;padding-top:14px;border-top:1px solid rgba(255,255,255,.15)}
+.opt-advanced{margin-top:18px;padding-top:12px;border-top:1px solid rgba(255,255,255,.12);font-size:12px;color:#8998a8}
+.opt-advanced summary{cursor:pointer;letter-spacing:1.5px;margin-bottom:10px}
+#btn-webcam-toggle.active{background:#e8e8e8;color:#000;border-color:#fff;font-weight:700}
+.fv-emo{font-size:12px;color:#b8c4d0;letter-spacing:.06em;text-transform:uppercase}
+#hud-emo-val.tier-good{color:#7ee787}
+#hud-emo-val.tier-warning{color:#f0a500}
+#hud-emo-val.tier-critical{color:#ff554d;font-weight:700}
+.fnaf-end-screen{position:fixed;inset:0;z-index:85;background:#000;display:flex;align-items:center;justify-content:center;font-family:"Courier New",Consolas,monospace;color:#eef2f6;user-select:none;animation:endFadeIn .65s ease forwards}
+.fnaf-end-screen[hidden]{display:none!important}
+@keyframes endFadeIn{0%{opacity:0}100%{opacity:1}}
+.end-stage{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;text-align:center;gap:18px;padding:32px;max-width:92vw}
+.end-sixam{display:flex;flex-direction:column;align-items:center;gap:14px}
+.sixam-clock{display:inline-flex;align-items:baseline;gap:22px;font-size:clamp(72px,13vw,136px);font-weight:700;letter-spacing:6px;line-height:1.05;color:#f5f7fa;text-shadow:0 0 28px rgba(255,255,255,.26),2px 0 rgba(255,50,50,.22),-2px 0 rgba(80,180,255,.22)}
+.sixam-reel{display:inline-block;height:1.05em;line-height:1.05em;overflow:hidden;vertical-align:bottom}
+.sixam-digits{display:flex;flex-direction:column;transform:translateY(0)}
+.sixam-digits span{display:block;height:1.05em;line-height:1.05em}
+.fnaf-end-screen.rolling .sixam-digits{animation:sixAmRoll 1.45s cubic-bezier(.22,.9,.28,1) 1.05s forwards}
+@keyframes sixAmRoll{0%{transform:translateY(0)}100%{transform:translateY(-50%)}}
+.end-sub{font-size:18px;letter-spacing:5px;color:#cfd8e3;text-transform:uppercase;opacity:0}
+.end-summary-line{font-size:12px;letter-spacing:2px;color:#7f8e9e;text-transform:uppercase;opacity:0}
+.fnaf-end-screen.rolling .end-sub,.fnaf-end-screen.rolling .end-summary-line{animation:endFadeIn .9s ease 2.55s forwards}
+.end-gameover{display:flex;flex-direction:column;align-items:center;gap:12px}
+.gameover-title{font-size:clamp(48px,8.5vw,92px);font-weight:700;letter-spacing:8px;color:#f2dede;text-shadow:0 0 24px rgba(220,40,40,.55),3px 0 rgba(255,30,30,.45),-2px 0 rgba(80,180,255,.2)}
+.gameover-cause{margin:0;font-size:14px;font-weight:400;letter-spacing:3px;color:#a8b4c0;text-transform:uppercase}
+.end-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 28px;margin-top:22px;opacity:0;animation:endFadeIn .8s ease 2.75s forwards}
+.fnaf-end-screen.is-fail .end-actions{animation:endFadeIn .6s ease .55s forwards}
+.end-actions .fnaf-menu-btn{font-size:19px;padding:4px 0 4px 30px}
+.end-log-btn{background:transparent;border:none;color:#687686;font-family:"Courier New",Consolas,monospace;font-size:12px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;padding:6px 8px}
+.end-log-btn:hover{color:#cfd8e3;background:transparent}
+.end-log-wrap{margin-top:8px;width:min(420px,88vw);padding:14px 18px;border-top:1px solid rgba(255,255,255,.16);background:rgba(6,8,12,.92);text-align:left}
 @media (max-width:860px){.cctv-corner{width:248px;right:14px;bottom:14px}.cctv-map-box{height:152px}.fnaf-clock-box{top:14px;right:16px}.fnaf-hour{font-size:24px}.fnaf-vitals{left:14px;bottom:14px}}

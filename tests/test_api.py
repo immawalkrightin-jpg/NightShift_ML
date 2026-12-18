@@ -17,7 +17,7 @@ from features import build_features
 REQUEST_KEYS = ("model", "age", "days_since_replacement", "errors_last_24h", "readings")
 TIERS = ("healthy", "early_warning", "critical")
 MODELS = ("model1", "model2", "model3", "model4")
-STATIC = ("/", "/lab", "/styles.css", "/app.js", "/shift.css", "/shift.js", "/map3d.js", "/security3d.js", "/security.js", "/machine.glb", "/turbine.glb", "/pizzaria.glb", "/animatronic_1.glb", "/animatronic_2.glb", "/animatronic_3.glb", "/animatronic_4.glb", "/assets/manifest.json", "/vendor/three.min.js")
+STATIC = ("/", "/lab", "/styles.css", "/app.js", "/shift.css", "/shift.js", "/map3d.js", "/audio_fx.js", "/security3d.js", "/security.js", "/machine.glb", "/turbine.glb", "/pizzaria.glb", "/animatronic_1.glb", "/animatronic_2.glb", "/animatronic_3.glb", "/animatronic_4.glb", "/animatronic_5.glb", "/animatronic_6.glb", "/assets/manifest.json", "/assets/voice/jumpscare.wav", "/assets/voice/foxy_bang.wav", "/assets/voice/n4_panic.mp3", "/vendor/three.min.js")
 
 
 def request_body(preset):
