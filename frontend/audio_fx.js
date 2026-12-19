@@ -9,6 +9,7 @@
   var airGain = null, musicMode = "game";
   var titleTimer = null, titleStep = 0, titlePad = null;
   var rampageTimer = null, rampageStep = 0, rampagePad = null, rampageSrc = null;
+  var sixAmSrc = null, sixAmId = 0;
   var callActive = false, callId = 0, callTimers = [], callCbs = {}, hiss = null;
   var panicArmed = false, leftClosed = false, foxySprinting = false, foxySlammed = false, onSprintCb = null, onSlamCb = null;
   var buffers = {}, loading = {}, phoneBus = null, callSrc = null;
@@ -135,7 +136,7 @@
     return loading[name];
   }
   function preloadSfx() {
-    ["door_close.wav", "door_open.wav", "foxy_bang.wav", "door_knock.wav", "jumpscare.wav", "six_am_chime.wav", "six_am_cheer.wav", "cheer_0.mp3", "cheer_1.mp3", "cheer_2.mp3"].forEach(function (n) {
+    ["door_close.wav", "door_open.wav", "foxy_bang.wav", "door_knock.wav", "jumpscare.wav", "six_am_fnaf.mp3"].forEach(function (n) {
       loadClip(n);
     });
   }
@@ -343,6 +344,7 @@
     }
   }
   function setMusicMode(mode) {
+    stopSixAm();
     musicMode = (mode === "title" || mode === "rampage") ? mode : "game";
     if (started && ctx) applyMusicMode();
   }
@@ -578,6 +580,7 @@
     });
   }
   function playPhoneCall(night, callbacks) {
+    stopSixAm();
     stopCall(false);
     if (!ensure()) return;
     callCbs = callbacks || {};
@@ -624,20 +627,30 @@
       }
     });
   }
+  function stopSixAm() {
+    sixAmId++;
+    if (sixAmSrc) {
+      try { sixAmSrc.onended = null; sixAmSrc.stop(); } catch (e) {}
+      sixAmSrc = null;
+    }
+  }
   function playSixAmChime() {
     if (!ensure()) return;
-    stopCall(false); stopTitleTheme(); stopRampageTheme();
+    stopCall(false); stopTitleTheme(); stopRampageTheme(); stopSixAm();
     if (drone) drone.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.08);
     if (airGain) airGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.08);
-    var t = ctx.currentTime + 0.06;
-    loadClip("six_am_chime.wav").then(function (buf) {
-      if (!ctx) return;
+    var id = sixAmId;
+    loadClip("six_am_fnaf.mp3").then(function (buf) {
+      if (!ctx || id !== sixAmId) return;
       if (buf) {
         var s = ctx.createBufferSource(), g = ctx.createGain();
         s.buffer = buf; g.gain.value = 0.96;
         s.connect(g); g.connect(master);
-        s.start(Math.max(ctx.currentTime + 0.01, t));
+        s.onended = function () { if (sixAmSrc === s) sixAmSrc = null; };
+        sixAmSrc = s;
+        s.start(ctx.currentTime + 0.03);
       } else {
+        var t = ctx.currentTime + 0.06;
         var notes = [[0.14, 440.0], [0.84, 349.23], [1.54, 392.0], [2.24, 261.63], [3.32, 261.63], [4.02, 392.0], [4.72, 440.0], [5.42, 349.23]];
         notes.forEach(function (n) {
           tone("triangle", n[1], n[1] * 0.998, 1.5, 0.18, master, t + n[0], 2200);
@@ -645,38 +658,9 @@
         });
       }
     });
-    loadClip("six_am_cheer.wav").then(function (buf) {
-      if (!buf || !ctx) return;
-      var s = ctx.createBufferSource(), g = ctx.createGain();
-      s.buffer = buf; g.gain.value = 0.88;
-      s.connect(g); g.connect(master);
-      s.start(Math.max(ctx.currentTime + 0.02, t + 2.52));
-    });
-    var cheerFilter = ctx.createBiquadFilter();
-    cheerFilter.type = "bandpass"; cheerFilter.frequency.value = 2100; cheerFilter.Q.value = 0.45;
-    var cheerGain = ctx.createGain(); cheerGain.gain.value = 0.72;
-    cheerFilter.connect(cheerGain); cheerGain.connect(master);
-    var layers = [
-      { clip: "cheer_0.mp3", delay: 2.56, rate: 1.14, pan: -0.50, vol: 0.68 },
-      { clip: "cheer_1.mp3", delay: 2.64, rate: 1.20, pan: 0.48, vol: 0.64 },
-      { clip: "cheer_2.mp3", delay: 2.74, rate: 1.10, pan: -0.15, vol: 0.62 },
-      { clip: "cheer_0.mp3", delay: 2.86, rate: 1.26, pan: 0.62, vol: 0.50 },
-      { clip: "cheer_1.mp3", delay: 2.98, rate: 1.06, pan: -0.62, vol: 0.46 }
-    ];
-    layers.forEach(function (L) {
-      loadClip(L.clip).then(function (buf) {
-        if (!buf || !ctx) return;
-        var s = ctx.createBufferSource(), g = ctx.createGain();
-        s.buffer = buf;
-        s.playbackRate.value = L.rate;
-        g.gain.value = L.vol;
-        var dest = ctx.createStereoPanner ? (function () { var p = ctx.createStereoPanner(); p.pan.value = L.pan; p.connect(cheerFilter); return p; })() : cheerFilter;
-        s.connect(g); g.connect(dest);
-        s.start(Math.max(ctx.currentTime + 0.02, t + L.delay));
-      });
-    });
   }
   function playGameOverStatic() {
+    stopSixAm();
     if (!ensure()) return;
     stopCall(false); stopTitleTheme(); stopRampageTheme();
     if (drone) drone.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.08);
