@@ -3,6 +3,7 @@ import copy
 import csv
 import json
 import os
+import sys
 import random
 import threading
 import uuid
@@ -26,7 +27,7 @@ except ImportError:  # package-style import
     from .turbine_sim import TurbineSubsystem
     from .security_sim import SecuritySubsystem
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))
 N_TICKS, FAIL_COST = 36, 4500.0
 
 BLUEPRINT = {
@@ -391,6 +392,12 @@ class PlantSimulator:
                 for action, tid, before, after, cost in self.turbines.step(self.tick, self.throttle_pct):
                     self._log_event(action, tid, "", before, after, cost)
             if self.security:
+                if hasattr(self.security, "update_habit_context"):
+                    n_fp = sum(1 for p in self.pumps.values() if p.get("tier") not in (None, "good"))
+                    n_ft = sum(1 for t in (self.turbines.turbines.values() if self.turbines else ())
+                               if t.get("tier") not in (None, "good"))
+                    o2_pct = self.turbines.oxygen_pct if self.turbines else 100.0
+                    self.security.update_habit_context(self.room_temp_c, o2_pct, n_fp, n_ft)
                 for action, uid, detail in self.security.step(self.tick, self.clock):
                     self._log_event(action, uid, detail)
                 if getattr(self.security, "chica_kitchen_heat", False):
@@ -579,6 +586,11 @@ class PlantSimulator:
     def set_rl_enabled(self, enabled):
         with self._lock:
             self._require_security().set_rl_enabled(enabled)
+            return self.state()
+
+    def set_habit_enabled(self, enabled):
+        with self._lock:
+            self._require_security().set_habit_enabled(enabled)
             return self.state()
 
     def state(self):

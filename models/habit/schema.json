@@ -1,0 +1,121 @@
+{
+  "features": [
+    "tick_frac",
+    "power_norm",
+    "temp_norm",
+    "o2_norm",
+    "in_office",
+    "in_cctv",
+    "in_terminal",
+    "left_door_closed",
+    "right_door_closed",
+    "vent_door_closed",
+    "watching_left",
+    "watching_right",
+    "watching_vents",
+    "n_flagged_pumps",
+    "n_flagged_turbines",
+    "bonnie_near",
+    "freddy_near",
+    "recent_terminal_rate",
+    "recent_cctv_rate",
+    "recent_left_door_rate",
+    "recent_right_door_rate",
+    "recent_left_cam_rate",
+    "ticks_since_left_check"
+  ],
+  "feature_names": [
+    "tick_frac",
+    "power_norm",
+    "temp_norm",
+    "o2_norm",
+    "in_office",
+    "in_cctv",
+    "in_terminal",
+    "left_door_closed",
+    "right_door_closed",
+    "vent_door_closed",
+    "watching_left",
+    "watching_right",
+    "watching_vents",
+    "n_flagged_pumps",
+    "n_flagged_turbines",
+    "bonnie_near",
+    "freddy_near",
+    "recent_terminal_rate",
+    "recent_cctv_rate",
+    "recent_left_door_rate",
+    "recent_right_door_rate",
+    "recent_left_cam_rate",
+    "ticks_since_left_check"
+  ],
+  "classes": [
+    "left_guarded",
+    "left_exposed",
+    "terminal_distracted"
+  ],
+  "class_names": [
+    "left_guarded",
+    "left_exposed",
+    "terminal_distracted"
+  ],
+  "n_features": 23,
+  "artifacts": {
+    "left": "habit_sgd.joblib",
+    "right": "right_sgd.joblib"
+  },
+  "latency": {
+    "p50_ms": 0.5561500001931563,
+    "p95_ms": 0.956495002901647
+  },
+  "top_features": [
+    {
+      "feature": "left_door_closed",
+      "weight": -0.7854236578281923
+    },
+    {
+      "feature": "recent_left_door_rate",
+      "weight": -0.638007654182946
+    },
+    {
+      "feature": "in_terminal",
+      "weight": 0.5997766762308121
+    },
+    {
+      "feature": "recent_terminal_rate",
+      "weight": 0.5274343790287316
+    },
+    {
+      "feature": "right_door_closed",
+      "weight": -0.4857744697449529
+    },
+    {
+      "feature": "recent_right_door_rate",
+      "weight": -0.43772670949445647
+    },
+    {
+      "feature": "power_norm",
+      "weight": 0.3908671315864515
+    },
+    {
+      "feature": "tick_frac",
+      "weight": -0.36064548205457747
+    },
+    {
+      "feature": "ticks_since_left_check",
+      "weight": 0.34794091966246027
+    },
+    {
+      "feature": "o2_norm",
+      "weight": 0.32608361357857435
+    },
+    {
+      "feature": "in_cctv",
+      "weight": -0.3025882449767667
+    },
+    {
+      "feature": "watching_right",
+      "weight": -0.21492216773012524
+    }
+  ]
+}

@@ -4,6 +4,7 @@ from __future__ import annotations
 import csv
 import json
 import os
+import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -16,12 +17,14 @@ if __package__:
     from .audio_features import (SR, DURATION, GROUPS, TABULAR_FEATURES, SmallMelCNN, load_audio,
                                  extract_tabular_features, extract_log_mel, mel_preview_uint8, audio_reasons)
     from .rl_policy import RLPolicyBank
+    from .player_habit import PlayerHabitPredictor
 else:
     from audio_features import (SR, DURATION, GROUPS, TABULAR_FEATURES, SmallMelCNN, load_audio,
                                 extract_tabular_features, extract_log_mel, mel_preview_uint8, audio_reasons)
     from rl_policy import RLPolicyBank
+    from player_habit import PlayerHabitPredictor
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1]))
 
 
 def _cam(cam_id, name, pos, look, unit_spot, map_xy, layer="floor", audio_only=False):
@@ -201,13 +204,16 @@ class AudioThreatClassifier:
 
 
 class SecuritySubsystem:
-    def __init__(self, audio_dir, log_dir=None, rl_dir=None):
+    def __init__(self, audio_dir, log_dir=None, rl_dir=None, habit_dir=None):
         self.audio_dir = Path(audio_dir)
         self._log_dir = log_dir
         self.classifier = AudioThreatClassifier(audio_dir)
         self.rl_dir = Path(rl_dir) if rl_dir else (ROOT / "models" / "rl")
         self.rl_bank = RLPolicyBank(self.rl_dir) if self.rl_dir.exists() else None
         self.rl_enabled = bool(self.rl_bank and self.rl_bank.loaded_units)
+        self.habit_dir = Path(habit_dir) if habit_dir else (ROOT / "models" / "habit")
+        self.habit_predictor = PlayerHabitPredictor(self.habit_dir) if self.habit_dir.exists() else None
+        self.habit_enabled = bool(self.habit_predictor and self.habit_predictor.loaded)
         self.reset()
 
     def reset(self, shift_id: str = "", night: int = 1):
@@ -227,12 +233,16 @@ class SecuritySubsystem:
         self.foxy_slams = 0
         self.foxy_slam_side = "left"
         self.foxy_rampage = False
+        self._habit_plant_ctx = {"room_temp_c": 22.0, "oxygen_pct": 100.0, "n_flagged_pumps": 0, "n_flagged_turbines": 0}
+        if self.habit_predictor is not None:
+            self.habit_predictor.reset_shift()
         self.units = {u["unit_id"]: u for u in (
             _make_unit("UNIT-01", "Freddy Fazbear", "unit1", "floor", [18.1, -0.82, 8.2], 4.0, [
                 (["CAM_03", "CAM_08", "CAM_05", "CAM_02", "RIGHT_DOOR"], "right"),
             ], active_from_night=1, init_observe=4.0),
             _make_unit("UNIT-02", "Bonnie", "unit2", "floor", [20.9, -0.82, 8.2], 3.5, [
                 (["CAM_03", "CAM_08", "CAM_05", "CAM_01", "LEFT_DOOR"], "left"),
+                (["CAM_03", "CAM_08", "CAM_02", "RIGHT_DOOR"], "right"),
             ], active_from_night=1, init_observe=6.0),
             _make_unit("UNIT-05", "Chica", "unit5", "floor", [19.5, -0.82, 8.2], 3.5, [
                 (["CAM_03", "CAM_04", "CAM_08", "CAM_02", "RIGHT_DOOR"], "right"),
@@ -292,6 +302,18 @@ class SecuritySubsystem:
     def set_rl_enabled(self, enabled: bool):
         self.rl_enabled = bool(enabled) and bool(self.rl_bank and self.rl_bank.loaded_units)
 
+    def update_habit_context(self, room_temp_c: float, oxygen_pct: float,
+                             n_flagged_pumps: int, n_flagged_turbines: int):
+        self._habit_plant_ctx = {
+            "room_temp_c": float(room_temp_c),
+            "oxygen_pct": float(oxygen_pct),
+            "n_flagged_pumps": int(n_flagged_pumps),
+            "n_flagged_turbines": int(n_flagged_turbines),
+        }
+
+    def set_habit_enabled(self, enabled: bool):
+        self.habit_enabled = bool(enabled) and bool(self.habit_predictor and self.habit_predictor.loaded)
+
     def _decide_action(self, u, tick) -> str:
         """Select action via trained CPU Double-DQN policy when loaded, else fallback heuristic."""
         if (self.rl_enabled and self.rl_bank is not None
@@ -300,6 +322,28 @@ class SecuritySubsystem:
             u["policy_source"] = "rl_dqn"
             u["q_values"] = q_vals
             return action
+        if u["unit_id"] == "UNIT-02" and self.habit_enabled and self.habit_predictor is not None:
+            u["policy_source"] = "habit_sgd"
+            u["q_values"] = {}
+            if u["phase"] == "walking":
+                return "advance"
+            at_door = u["phase"] == "at_door" or u["route_idx"] >= len(u["route"]) - 1
+            if at_door:
+                if getattr(self, f"{u['door']}_door_closed"):
+                    closed_doors = (int(self.left_door_closed) + int(self.right_door_closed)
+                                    + int(self.vent_door_closed))
+                    if not u["feint_used"] and (closed_doors >= 2 or self.power_pct < 75.0):
+                        return "feint"
+                    return "retreat"
+                return "advance"
+            strat = self.habit_predictor.last_prediction.get("bonnie_strategy", "pressure_left")
+            if strat == "flank_right" and u["route_idx"] in (0, 1) and u["route_pick"] == 0:
+                return "reroute"
+            if strat in ("ambush", "pressure_left") and u["route_idx"] in (0, 1) and u["route_pick"] == 1:
+                return "reroute"
+            if strat == "stalk_hold" and u["route_idx"] == len(u["route"]) - 2 and int(u.get("hold_streak", 0)) < 2:
+                return "hold"
+            return "advance"
         u["policy_source"] = "heuristic"
         u["q_values"] = {}
         if u["phase"] == "walking":
@@ -389,6 +433,21 @@ class SecuritySubsystem:
                 u6["observe_left"] = min(u6["observe_left"], 1.0)
             emit("foxy_rampage_start", "UNIT-06", self._location(u6), "")
 
+        if self.habit_enabled and self.habit_predictor is not None:
+            ctx = self._habit_plant_ctx
+            self.habit_predictor.observe_and_predict({
+                "tick": tick, "power_pct": self.power_pct,
+                "room_temp_c": ctx["room_temp_c"], "oxygen_pct": ctx["oxygen_pct"],
+                "active_view": self.active_view, "active_cam": self.active_cam,
+                "left_door_closed": self.left_door_closed,
+                "right_door_closed": self.right_door_closed,
+                "vent_door_closed": self.vent_door_closed,
+                "n_flagged_pumps": ctx["n_flagged_pumps"],
+                "n_flagged_turbines": ctx["n_flagged_turbines"],
+                "unit1_loc": self._location(self.units["UNIT-01"]),
+                "unit2_loc": self._location(self.units["UNIT-02"]),
+            }, allow_online=True)
+
         for uid, u in self.units.items():
             phase = u["phase"]
             if phase == "inactive":
@@ -467,6 +526,9 @@ class SecuritySubsystem:
                 decay = (1.0 + 0.5 * self.noise_aggression) * self.emotion_modifier
                 if self.power_pct < 35.0:
                     decay *= 1.25
+                if (uid == "UNIT-02" and self.habit_enabled and self.habit_predictor is not None
+                        and self.habit_predictor.last_prediction.get("bonnie_strategy") == "ambush"):
+                    decay *= 1.60
                 u["observe_left"] -= decay
                 if u["observe_left"] <= 0.0 and u["route_idx"] < len(u["route"]) - 1:
                     nxt = u["route"][u["route_idx"] + 1]
@@ -493,7 +555,7 @@ class SecuritySubsystem:
                                 else (u["route_pick"] + 1) % len(u["routes"]))
                         u["route_pick"] = pick
                         u["route"], u["door"] = list(u["routes"][pick][0]), u["routes"][pick][1]
-                        nxt = u["route"][1]
+                        nxt = u["route"][min(u["route_idx"] + 1, len(u["route"]) - 1)]
                         if nxt == self.vent_snare:
                             emit("snare_block", uid, nxt, "")
                             u["observe_left"] = u["dwell_ticks"]
@@ -682,4 +744,6 @@ class SecuritySubsystem:
                 "power_drain_per_tick": round(self.power_drain_per_tick(), 2), "cameras": CAMERAS, "units": units,
                 "audio_model_winner": self.classifier.schema["winner"], "clip_count": len(self.classifier.clips),
                 "rl_enabled": self.rl_enabled,
-                "rl_units": self.rl_bank.loaded_units if self.rl_bank else []}
+                "rl_units": self.rl_bank.loaded_units if self.rl_bank else [],
+                "habit_enabled": self.habit_enabled,
+                "habit": dict(self.habit_predictor.last_prediction) if self.habit_predictor is not None else None}

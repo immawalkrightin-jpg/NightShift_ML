@@ -12,3 +12,5 @@ data/raf/
 data/rafdb/
 data/logs/*
 !reports/*.csv
+build/
+dist/

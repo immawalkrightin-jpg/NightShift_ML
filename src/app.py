@@ -1,5 +1,5 @@
 """API and web page. Run: python -m uvicorn app:app --app-dir src"""
-import csv, json, logging, os, threading, time
+import csv, json, logging, os, sys, threading, time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal
@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from features import SENSORS, ERRORS, COMPS, build_features
 from reason_codes import reasons
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))
 M = ROOT / "models"
 FRONT = ROOT / "frontend"
 read = lambda n: json.loads((M / n).read_text())
@@ -527,3 +527,26 @@ async def sim_security_emotion(req: FastAPIRequest):
     state = _call(_sim().set_emotion_modifier, blended, res["emotion"])
     res["smoothed_modifier"] = blended
     return {"emotion": res, "state": state}
+
+
+# ---- Night 6: player habit predictor & online adaptation ----
+class HabitToggleReq(Strict):
+    enabled: bool
+
+
+@app.get("/habit/schema")
+def habit_schema():
+    s_path = M / "habit" / "schema.json"
+    if not s_path.exists():
+        raise HTTPException(503, "player habit model not trained")
+    out = json.loads(s_path.read_text(encoding="utf-8"))
+    m_path = M / "habit" / "metadata.json"
+    if m_path.exists():
+        out["metadata"] = json.loads(m_path.read_text(encoding="utf-8"))
+    out["model_ready"] = (M / "habit" / "habit_sgd.joblib").exists()
+    return out
+
+
+@app.post("/sim/security/habit")
+def sim_security_habit(req: HabitToggleReq):
+    return _call(_sim().set_habit_enabled, req.enabled)

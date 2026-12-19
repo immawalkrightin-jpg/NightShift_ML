@@ -6,7 +6,7 @@ Built one submittable Night at a time: every Night has to make it to 6 AM with p
 
 ---
 
-## 1. Current Checkpoint (`v5.0`: Webcam Emotion Vision, RL Planning Brains, 1993 Training Cassette, 5 Horror Shaders & Trimesh Routing)
+## 1. Current Checkpoint (`v6.0`: Player Habit Online Adaptation, OG 6 AM Ending, 3 Horror Themes, Webcam Emotion Vision, RL Planning Brains & Trimesh Routing)
 
 ### Live in the Browser Right Now
 - **Three-Mode First-Person Control Room (`/`):**
@@ -14,7 +14,7 @@ Built one submittable Night at a time: every Night has to make it to 6 AM with p
   - **1: First-Person Security Office (`frontend/security3d.js`, `frontend/audio_fx.js`):** Full-viewport zero-scroll horror view (`100vw x 100vh`) seated behind the real rear guard desk (`Object_414`) inside `models/fnaf_ucn_map.glb` (`61.5K` tris, invisible Source-engine trigger plane hidden) with pitch-dark lighting (133 self-lit map emissives clamped to `0.05`), exponential fog, **5 live-switchable WebGL horror shaders** (`[G]` or `Options -> Shader`: `VHS 1993`, `EYE FOCUS`, `NIGHT VISION`, `BLOOD NOIR`, `CRT CLEAN`), ACES filmic tone mapping, close-up **face-only dynamic head-bone jumpscares** (`0.64 m` from live jaws on a pure `#000000` void with overhead strobe), flickering warm tungsten desk light, two dark matte clickable desk monitors (**Left: Security CCTV**, **Right: Diagnostic Terminal**), classic FNaF top-right clock (`12 AM` to `6 AM`), minimal bottom-left vitals & power usage bars, opt-in **`[C]` Webcam Emotion Vision** (`MobileNetV2` trained on `RAF-DB`, feeding live EMA facial fear/calm pressure straight into Nightmare Foxy), offline pre-baked **1993 Fazbear Industrial Training Cassettes** (`en-US-ChristopherNeural` with mechanical cassette insert clunk, `0.42 Hz` analog tape warble, and 4th-order `330-2400 Hz` landline/cassette DSP) interrupted on Night 4 by a real-time **tape-snap screech, two-tone facility breach klaxon, and cold automated PA override** (`en-US-AndrewNeural`) synced to Nightmare Foxy's live sprint, distinct studio-DSP horror SFX WAVs (pneumatic blast doors, stereo hollow-steel Foxy door pounding + screen shake, knuckle knocks, multi-layered robotic jumpscare shriek), procedural WebAudio horror OST + animation-synced stereo footsteps (`[M]` mute), `[H]` minimal transparent pause/options menu, smooth mouse-drag / `A`/`D` pan, and **4 real built-in animatable office doors & vents** (`door2_90` Left Door `[Q]`, `door1_91` Right Door `[E]`, `vent_door1_92` Front Overhead Vent + `vent_door2_89` Side Floor Vent `[V]`) with rebalanced battery drain and closed-door occlusion.
   - **2: Security CCTV + Audio Threat ML (`ESC-50`, `frontend/security.js`):** 13 classic monochrome UCN cameras with tight directional flashlight lighting split cleanly across **`[FACILITY (8)]`** (`CAM_01` Left Hall, `CAM_02` Right Hall, `CAM_03` Show Stage, `CAM_04` Kitchen Audio-Only, `CAM_05` Pirate Cove & Hall, `CAM_06` Backroom, `CAM_07` Prize Corner, `CAM_08` Parts & East) and **`[VENTS (5)]`** (`VENT_01` Office Vent looking up the ramp, `VENT_02` West Trunk, `VENT_03` South Vent, `VENT_04` Mid-East Vent, `VENT_05` Side Floor Duct; `[Tab]` toggles layers). Includes a contextual defense button (**Sonic Pulse** repel on floor cams, **Movable Vent Snare** on `VNT 02`-`04`), tracks **6 animated FNaF animatronics** with textured irises + tiny haunted eye pinpricks, eerie statue-still camera head stare (`0.62 rad`), room-occupancy + XZ anti-overlap separation, staggered patrol dwell timers, continuous off-camera polyline tracking (zero camera respawning or diagonal wall shortcuts), pulled-back `1.47 m` door positions (staying visible on `CAM_01` and `CAM_02` while knocking), and exact **58,117-triangle solid-wall trimesh A* routes** (`0` wall hits across 14,209 wall segments) across Night 1-4 escalation: Night 1 `Freddy Fazbear` & `Bonnie` on `CAM_03` Show Stage; Night 2 `Chica` joining Show Stage & sabotaging coolant heat (`+1.0 C/tick`) from `CAM_04` Audio-Only Kitchen; Night 3 `Lefty` (starts `deactivated` beside the Puppet box in `CAM_07` Prize Corner, reversed-`Shutdown` wake-up, single glowing amber eye, hybrid floor/vent) & `Mangle` (`CAM_06` Backroom vent-only); Night 4 `Nightmare Foxy` (`CAM_05` Pirate Cove dual-door learning sprinter: sprints continuously down hallways at `>= 2.15 m/s` synced to Phone Guy's Night 4 panic call, zero door cooldown on open doors, alternates/targets open Left or Right doors after Slam 1, `-2%` power slam drain). Includes the **Hallway Audio Scanner** (live CPU PyTorch 2D Mel-CNN inference on strictly unseen Fold-5 `ESC-50` WAVs with real `<audio>` playback + grayscale `32x48` Mel-spectrogram) and opt-in **Live Mic ("Don't Make a Sound")** WebAudio PCM recorder.
   - **3: Diagnostic / Maintenance Terminal (`frontend/map3d.js`, `frontend/shift.js`):** Full 3D wireframe of `fnaf_ucn_map.glb` carrying Coolant pipelines down the Left/Right Corridors and Air Ducts through the real Center Overhead Vent, with inline real Pump (`Microsoft PdM`, Room Temp) and Turbine (`NASA C-MAPSS FD001`, Oxygen + hypoxia veil) wireframes, smooth camera zoom-in, classic dark-blue square-grid CAD blueprint inspector, timed Replace/Overhaul, glowing `2.0x` Pipeline Reroute strain, counterfactual baselines, and Diagnostic Hold.
-  - **VRAM Discipline (`4 GB Quadro M2000M`):** Only 1 WebGL scene renders at a time (Office/CCTV pauses Terminal; Terminal pauses Office/CCTV; Blueprint disposes on close). All 5 ML pipelines (PdM, C-MAPSS, Audio CNN, RL DQN, Emotion MobileNetV2) run on CPU (`0 MB` GPU VRAM).
+  - **VRAM Discipline (`4 GB Quadro M2000M`):** Only 1 WebGL scene renders at a time (Office/CCTV pauses Terminal; Terminal pauses Office/CCTV; Blueprint disposes on close). All 6 ML pipelines (PdM, C-MAPSS, Audio CNN, RL DQN, Emotion MobileNetV2, Player Habit Online SGD) run on CPU (`0 MB` GPU VRAM).
 - **Manual Single-Machine Lab (`/lab`):** Standalone PdM diagnostic page with Sep-Oct recorded presets, CSV editing, synthetic fault generator, live ramp, and 3D pump inspection.
 
 ### Gate 0 Pivot Note (`archive_250k/`)
@@ -86,6 +86,19 @@ Trained on Colab T4 GPU (`notebooks/emotion_vision_cnn.ipynb`) using the officia
 
 Served via `src/emotion_vision.py`, `GET /emotion/schema`, `POST /predict/emotion`, and opt-in browser webcam (`[C]` / Options) streaming compressed 224x224 JPEG frames every `2.0 s` to `POST /sim/security/emotion` (EMA-smoothed live pressure modifier driving Nightmare Foxy). Diagnostic plots are saved in `reports/figures/emotion_*.png`.
 
+### Model 6: Player Habit Predictor & Online Adaptation (`v6.0`, Bonnie Blind-Spot Flanking)
+Trained on `3,198` real logged playtest rows from `data/logs/player_sessions.csv` collapsed into `1,175` strictly causal `tick -> tick + 1` transitions across `48` shifts (`23` observable + 6-tick trailing rolling features, 5-fold shift-grouped `GroupKFold` with zero same-shift leakage, `src/train_habit.py` & `notebooks/player_habit_predictor.ipynb`):
+
+| Model (5-Fold Shift `GroupKFold`) | Accuracy | Macro-F1 | LogLoss | Blind-Spot ROC-AUC | Live `partial_fit` |
+|---|---|---|---|---|---|
+| `DummyMajority` | `0.663` | `0.266` | `4.656` | `0.500` | No |
+| **`SGD_Online` (`alpha=0.025`, deployed)** | **`0.853`** | **`0.791`** | **`0.397`** | **`0.938`** | **Yes** |
+| `LogReg_L2` | `0.857` | `0.802` | `0.388` | `0.940` | No |
+| `RandomForest` | `0.857` | `0.798` | `0.386` | `0.939` | No |
+| `LightGBM` | `0.847` | `0.782` | `0.421` | `0.933` | No |
+
+Paired with a Right-Hall binary blind-spot head (`SGD_Right`: **`87.1%`** Acc, **`0.933`** ROC-AUC; CPU inference `p50 = 0.556 ms`, `p95 = 0.956 ms`, `0 MB` VRAM). Live per-shift `SGDClassifier.partial_fit()` (`eta0 = 0.05`) adapts to the active player mid-shift (`0.414 -> 0.412` prequential holdout log-loss; `0.027 -> 0.747` on a 24-step mid-shift playstyle switch vs frozen `0.027` static), driving Bonnie (`UNIT-02`) to **ambush** (`1.60x` surge when `terminal_distracted`), **flank Right** (`CAM_08 -> CAM_02 -> RIGHT_DOOR` when Left is camped and Right is exposed), or **stalk-hold** in shadow. Exposed via `GET /habit/schema` and `POST /sim/security/habit`. Figures saved in `reports/figures/habit_*.png`.
+
 See `reports/model_card.md` for full error slices, calibration choices, ablation numbers, and limitations.
 
 ---
@@ -115,6 +128,7 @@ NightShift_ML/
     machine_failure_early_warning.ipynb
     rl_animatronic_planner.ipynb
     emotion_vision_cnn.ipynb
+    player_habit_predictor.ipynb
   src/
     features.py          Causal PdM feature builder (train + API + sim)
     signal_check.py      Gate 0 real-vs-shuffled signal test
@@ -130,19 +144,23 @@ NightShift_ML/
     rl_env.py            Headless NightShiftRLEnv with 4 simulated night-guard archetypes
     train_rl.py          CPU Double-DQN trainer, 200-seed paired evaluator & Q-value strategy maps
     emotion_vision.py    CPU TorchScript MobileNetV2 facial emotion classifier (RAF-DB, 7 classes)
-    security_sim.py      UCN cameras, 6 animatronics, 3 doors/vents, audio scanner, RL & logs
-    build_voice_assets.py 1993 Fazbear Training Cassette (.mp3) & studio DSP horror SFX (.wav) builder
+    player_habit.py      Causal 23-feature player habit tracker & live online SGDClassifier (partial_fit)
+    train_habit.py       Shift-grouped 5-model habit benchmark, prequential online eval & figures
+    security_sim.py      UCN cameras, 6 animatronics, 3 doors/vents, audio scanner, RL, habit flanking & logs
+    build_voice_assets.py 1993 Fazbear Training Cassette (.mp3), 6 AM grandfather clock & horror SFX (.wav) builder
     sim_engine.py        PlantSimulator (Room Temp, Oxygen, Security, counterfactuals)
     reason_codes.py      Groups PdM SHAP log-odds into operator messages
-    app.py               FastAPI server (/, /lab, /predict, /predict/audio, /predict/emotion, /rl/schema, /sim/*, GLBs)
+    app.py               FastAPI server (/, /lab, /predict, /predict/audio, /predict/emotion, /rl/schema, /habit/schema, /sim/*, GLBs)
+    launcher.py          Double-click standalone launcher (auto-port 8000-8010, auto-opens browser, writes logs beside EXE)
+  NightShift_ML.spec     PyInstaller --onedir build spec for dist/NightShift_ML/NightShift_ML.exe
   frontend/
     shift.html, shift.css, shift.js, map3d.js, audio_fx.js, security3d.js, security.js   3-View Control Room (/)
     index.html, styles.css, app.js                                          Manual Lab (/lab)
-    assets/manifest.json & assets/voice/                                    9 real GLBs + 22 offline audio clips
+    assets/manifest.json & assets/voice/                                    9 real GLBs + 28 offline audio clips
     vendor/                                                                 Local Three.js r128
-  models/                Exported PdM + C-MAPSS + Audio + RL + Emotion models, Fold-5 WAVs, 9 GLB assets
+  models/                Exported PdM + C-MAPSS + Audio + RL + Emotion + Habit models, Fold-5 WAVs, 9 GLB assets
   reports/               CSVs, figures/, model_card.md
-  tests/                 test_features.py, test_api.py, test_sim.py, test_cmapss.py, test_audio.py, test_rl.py, test_emotion.py (70 passing)
+  tests/                 test_features.py, test_api.py, test_sim.py, test_cmapss.py, test_audio.py, test_rl.py, test_emotion.py, test_habit.py (76 passing)
   archive_250k/          Failed first dataset Gate 0 evidence
 ```
 
@@ -165,14 +183,20 @@ Set-Location ..
 .venv\Scripts\python.exe src\train_cmapss.py
 .venv\Scripts\python.exe src\train_audio.py
 .venv\Scripts\python.exe src\train_rl.py
+.venv\Scripts\python.exe src\train_habit.py
 
-# 3. Run automated checks (70/70 passing)
+# 3. Run automated checks (76/76 passing)
 .venv\Scripts\python.exe -m pytest tests -v
 
 # 4. Launch locally (works 100% offline)
 .venv\Scripts\python.exe -m uvicorn app:app --app-dir src --host 127.0.0.1 --port 8000
+
+# 5. Build or launch standalone Windows executable (no Python required to run)
+.venv\Scripts\pyinstaller.exe --noconfirm --clean NightShift_ML.spec
+dist\NightShift_ML\NightShift_ML.exe
 ```
 
+- **Standalone Windows Bundle:** Double-click `dist\NightShift_ML\NightShift_ML.exe` (packs all 6 CPU ML models, 9 GLBs, and offline voice/SFX assets into a self-contained folder; opens your browser automatically and writes runtime audit CSVs into `dist\NightShift_ML\logs\`).
 - **Maintenance Shift Terminal:** `http://127.0.0.1:8000/`
 - **Manual Single-Machine Lab:** `http://127.0.0.1:8000/lab`
 
@@ -186,5 +210,6 @@ Set-Location ..
 | **Night 2 (`v2.0`)** | 3D wireframe coolant map, on-demand CAD blueprint inspector, timed Replace vs. Pipeline Reroute 2x strain, Room Temp, counterfactual logs | **Done (32/32 green)** |
 | **Night 3 (`v3.0`)** | NASA C-MAPSS `FD001` RUL regression + Oxygen + full `fnaf_pizzaria.glb` wireframe pipeline map (inline Pump/Turbine wireframes, camera zoom-in, glowing reroute, dark-blue CAD grid) | **Done (41/41 green)** |
 | **Night 4 (`v4.0`)** | Zero-scroll First-Person UCN Office (horror lighting/fog, rear guard desk, 4 sliding doors/vents), 13 UCN CCTV cams (`8` Facility + `5` Real Vents), Vent Snare & Sonic Pulse, Night 1-4 Escalation + Phone Guy calls (with interactive Night 4 Foxy panic), procedural WebAudio OST + synced footsteps, 90-degree polyline walking + `ESC-50` PyTorch Mel-CNN Audio Scanner & Live Mic | **Done (54/54 green)** |
-| **Night 5 (`v5.0`)** | Webcam emotion director (`RAF-DB` MobileNetV2 trained on Colab, CPU inference locally) | Queued |
-| **Night 6 (`v6.0`)** | Custom Night stretch: tabular player-action predictor trained on `data/logs/player_sessions.csv` | Stretch |
+| **Night 4.5 (`v4.5`)** | CPU Dueling Double-DQN RL planning brains for Freddy, Lefty & Mangle (`0.343 ms` p95 CPU, `notebooks/rl_animatronic_planner.ipynb`) | **Done (65/65 green)** |
+| **Night 5 (`v5.0`-`v5.2`)** | Webcam Emotion Vision (`RAF-DB` two-stage `MobileNetV2`, `80.74%` test Acc, ECE `0.0251`, `35.5 ms` CPU) + 1993 Training Cassette, 3 horror themes, 4:00 AM Foxy Dual-Door Rampage, 6-unit Title showcase & OG 6 AM rolling clock ending | **Done (70/70 green)** |
+| **Night 6 (`v6.0`)** | Player Habit Predictor & live online `SGDClassifier.partial_fit()` trained on real `player_sessions.csv` (`85.3%` Acc, `0.938` Blind-Spot AUC, `< 1 ms` CPU) driving Bonnie's dual-hall blind-spot flanking (`notebooks/player_habit_predictor.ipynb`) | **Done (76/76 green)** |

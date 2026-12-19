@@ -134,3 +134,28 @@ Developer notes on what our trained models actually do, how they were validated,
 ### 3. Emotion Vision Caveats & Privacy
 - **Class imbalance on minority classes:** `fear` (`281` train) and `disgust` (`717` train) remain harder than `happy` (`4,772` train); probability-weighted modifier blending plus EMA smoothing prevent single-frame misclassifications from spiking gameplay abruptly.
 - **Lighting & framing:** Dark rooms degrade webcam contrast; opt-in capture (`[C]` / Options) is disabled by default, runs strictly on localhost CPU, never writes raw webcam frames to disk, and immediately releases camera tracks on breach, shift end, toggle-off, or return to title.
+
+---
+
+## Part F: Player Habit Predictor & Online Adaptation (`v6.0`, Bonnie Blind-Spot Flanking)
+
+- **Problem:** Predict the guard's next-tick attention and vulnerability state from live play telemetry (`data/logs/player_sessions.csv`) so Bonnie (`UNIT-02`) adapts to the player's actual habits mid-shift rather than following a static scripted loop.
+- **Targets:**
+  - **Left/Terminal 3-Class Head (`HABIT_CLASSES`):** `left_guarded` (`0`), `left_exposed` (`1`), `terminal_distracted` (`2`, Maintenance Terminal open with Left Door unsealed).
+  - **Right-Hall Binary Head (`SGD_Right`):** whether the Right Hall is unsealed and unwatched on the next tick.
+- **Data & Leakage Guard:** `3,198` real logged playtest rows collapsed into `1,175` strictly causal `tick -> tick + 1` transitions across `48` multi-tick shifts (`23` features combining current observable room state + 6-tick trailing rolling habit rates). Offline evaluation uses 5-fold shift-grouped `GroupKFold(groups=shift_id)`; online evaluation uses strict chronological test-then-train prequential holdout (first 75% shifts offline train, last 25% unseen live stream).
+- **5-Fold Shift-Grouped CV Benchmark (`src/train_habit.py`):**
+
+| Model | Accuracy | Macro-F1 | LogLoss | Blind-Spot ROC-AUC | Live `partial_fit` |
+|---|---|---|---|---|---|
+| `DummyMajority` | `0.663` | `0.266` | `4.656` | `0.500` | No |
+| **`SGD_Online` (`alpha=0.025`, deployed)** | **`0.853`** | **`0.791`** | **`0.397`** | **`0.938`** | **Yes** |
+| `LogReg_L2` | `0.857` | `0.802` | `0.388` | `0.940` | No |
+| `RandomForest` | `0.857` | `0.798` | `0.386` | `0.939` | No |
+| `LightGBM` | `0.847` | `0.782` | `0.421` | `0.933` | No |
+
+- **Right-Hall Head (`SGD_Right`):** `87.1%` Accuracy, **`0.933`** ROC-AUC.
+- **Online Adaptation (`partial_fit`, constant per-shift `eta0=0.05`):** Improves prequential holdout log-loss (`0.414 -> 0.412`), and under a 24-step mid-shift playstyle switch ramps `P(terminal_distracted)` from `0.027 -> 0.747` while frozen Static SGD stays at `0.027`. Live per-shift weights deep-copy the base artifact on `reset_shift()`, so live adaptation never corrupts the saved model on disk.
+- **Bonnie Gameplay Integration (`src/security_sim.py`):** Maps live probabilities to `ambush` (`1.60x` observation surge into unprotected halls when `P(terminal_distracted) >= 0.45`), `flank_right` (pivots at `CAM_03` or `CAM_08` onto Right Hall `CAM_02 -> RIGHT_DOOR` when Left is camped and Right is exposed), `stalk_hold` (waits outside camped doors instead of wasting a block), or `pressure_left`.
+- **Runtime & Hardware:** CPU-only scikit-learn `SGDClassifier` (`models/habit/{habit_sgd.joblib, right_sgd.joblib}`, `p50 = 0.556 ms`, `p95 = 0.956 ms`, `0 MB` GPU VRAM), exposed via `GET /habit/schema` and `POST /sim/security/habit`.
+- **Artifacts & Figures:** `notebooks/player_habit_predictor.ipynb`, `reports/figures/habit_model_benchmark.png`, `reports/figures/habit_confusion_and_importance.png`, `reports/figures/habit_online_adaptation.png`.
